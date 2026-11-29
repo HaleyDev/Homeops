@@ -52,7 +52,7 @@
         :loading="loading"
         :pagination="pagination"
         :row-key="(row: Skill) => row.id"
-        :scroll-x="1180"
+        :scroll-x="1280"
         @update:checked-row-keys="updateSelection"
         @update:page="changePage"
         @update:page-size="changePageSize"
@@ -74,6 +74,11 @@
       :skill="activeSkill"
       @changed="handleVersionsChanged"
       @upload-new="startNewVersion"
+    />
+
+    <SkillPreviewModal
+      v-model:show="previewModalVisible"
+      :skill="previewSkill"
     />
 
     <NModal
@@ -185,12 +190,12 @@ import {
   updateSkillApi,
 } from '#/api/skill-hub';
 
+import SkillPreviewModal from './components/skill-preview-modal.vue';
 import SkillUploadPanel from './components/skill-upload-panel.vue';
 import SkillVersionDrawer from './components/skill-version-drawer.vue';
 import {
   buildInstallPrompt,
   extractSkillUploadErrors,
-  formatSkillSize,
   formatSkillSourceType,
   formatSkillTime,
   validateSkillTags,
@@ -214,6 +219,8 @@ const editError = ref('');
 const savingEdit = ref(false);
 const versionDrawerVisible = ref(false);
 const activeSkill = ref<Skill | null>(null);
+const previewModalVisible = ref(false);
+const previewSkill = ref<Skill | null>(null);
 const uploadPanel = ref<InstanceType<typeof SkillUploadPanel> | null>(null);
 const deletingId = ref<null | number>(null);
 let loadSequence = 0;
@@ -244,12 +251,6 @@ const pagination = computed(() => ({
   pageSizes: [10, 20, 50, 100],
   showSizePicker: true,
 }));
-
-const statusLabels: Record<Skill['status'], string> = {
-  deleting: '删除中',
-  empty: '无可用版本',
-  ready: '已发布',
-};
 
 const columns: DataTableColumns<Skill> = [
   {
@@ -309,26 +310,6 @@ const columns: DataTableColumns<Skill> = [
     width: 80,
   },
   {
-    key: 'size_bytes',
-    title: '大小',
-    width: 100,
-    render: (row) => formatSkillSize(row.size_bytes),
-  },
-  {
-    key: 'status',
-    title: '状态',
-    width: 100,
-    render: (row) =>
-      h(
-        NTag,
-        {
-          size: 'small',
-          type: row.status === 'ready' ? 'success' : 'warning',
-        },
-        { default: () => statusLabels[row.status] },
-      ),
-  },
-  {
     key: 'updated_at',
     title: '更新时间',
     width: 170,
@@ -338,9 +319,21 @@ const columns: DataTableColumns<Skill> = [
     key: 'actions',
     title: '操作',
     fixed: 'right',
-    width: 210,
+    width: 280,
     render: (row) =>
       h('div', { class: 'flex flex-wrap gap-2' }, [
+        row.status === 'ready' && row.current_version
+          ? h(
+              NButton,
+              {
+                size: 'small',
+                text: true,
+                type: 'primary',
+                onClick: () => openPreview(row),
+              },
+              { default: () => '预览' },
+            )
+          : null,
         h(
           NButton,
           {
@@ -501,6 +494,12 @@ async function handleUploaded(name: string) {
   await refreshAll();
   const uploaded = skills.value.find((item) => item.name === name);
   if (uploaded) activeSkill.value = uploaded;
+}
+
+function openPreview(skill: Skill) {
+  if (skill.status !== 'ready' || !skill.current_version) return;
+  previewSkill.value = skill;
+  previewModalVisible.value = true;
 }
 
 function openVersions(skill: Skill) {
