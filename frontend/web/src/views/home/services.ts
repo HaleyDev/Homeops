@@ -22,7 +22,7 @@ interface ServiceItem {
   description: string;
   /** 服务名称 */
   title: string;
-  /** 服务地址（点击卡片在新标签页打开） */
+  /** 服务地址（根据当前访问主机生成，点击卡片在新标签页打开） */
   url: string;
 }
 
@@ -47,26 +47,28 @@ const headlampLogo: ServiceIcon = {
   width: 512,
 };
 
+const serviceHost = window.location.hostname;
+
 export const serviceItems: ServiceItem[] = [
   {
     title: 'GitLab',
     description: '代码仓库 · CI/CD',
     icon: gitlabLogo,
     color: '#FC6D26',
-    url: 'http://192.168.199.123:9090',
+    url: `http://${serviceHost}:9090`,
   },
   {
     title: 'Harbor',
     description: 'Docker 镜像仓库',
     icon: harborLogo,
     color: '#60B932',
-    url: 'http://192.168.199.123:2233',
+    url: `http://${serviceHost}:2233`,
   },
   {
     title: 'Headlamp',
     description: 'Kubernetes 集群面板',
     icon: headlampLogo,
     color: '#333333',
-    url: 'http://192.168.199.123:30466/c/main/nodes',
+    url: `http://${serviceHost}:30466/c/main/nodes`,
   },
 ];

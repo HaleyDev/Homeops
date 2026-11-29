@@ -18,6 +18,7 @@ const api = vi.hoisted(() => ({
   deleteSkillApi: vi.fn(),
   deleteSkillVersionApi: vi.fn(),
   getSkillsApi: vi.fn(),
+  getPublishedSkillMarkdownApi: vi.fn(),
   getSkillTagsApi: vi.fn(),
   getSkillVersionsApi: vi.fn(),
   publishSkillVersionApi: vi.fn(),
@@ -220,6 +221,9 @@ beforeEach(() => {
     total: 0,
   });
   api.getSkillTagsApi.mockResolvedValue({ items: [] });
+  api.getPublishedSkillMarkdownApi.mockResolvedValue(
+    '# 演示 Skill\n\n文档正文',
+  );
   api.getSkillVersionsApi.mockResolvedValue({ items: [version()] });
   api.publishSkillVersionApi.mockResolvedValue(version());
   api.updateSkillApi.mockResolvedValue(skill());
@@ -415,6 +419,43 @@ describe('skill hub 列表与提示语', () => {
     expect(execCommand).toHaveBeenCalledWith('copy');
     expect(feedback.message.success).toHaveBeenCalledWith('安装提示语已复制');
     expect(feedback.message.error).not.toHaveBeenCalled();
+  });
+
+  it('外层列表点击预览后渲染发布版本的 Markdown 文档', async () => {
+    const current = skill({ source_type: 'archive' });
+    api.getSkillsApi.mockResolvedValue({
+      items: [current],
+      page: 1,
+      page_size: 20,
+      total: 1,
+    });
+    api.getPublishedSkillMarkdownApi.mockResolvedValue(
+      '# 发布文档\n\n**Markdown 内容**',
+    );
+    const wrapper = mount(SkillHubView, { global: { stubs } });
+    await settle();
+    const table = wrapper.findComponent({ name: 'NDataTable' });
+    const actions = (
+      table.props('columns') as Array<{
+        key?: string;
+        render?: (row: Skill) => VNode;
+      }>
+    ).find((column) => column.key === 'actions');
+    if (!actions?.render) throw new Error('未找到列表操作列');
+    const renderAction = actions.render;
+    const actionWrapper = mount({ render: () => renderAction(current) });
+
+    await findButton(actionWrapper, '预览').trigger('click');
+    await settle();
+
+    expect(api.getPublishedSkillMarkdownApi).toHaveBeenCalledWith('demo-skill');
+    expect(document.body.textContent).toContain('发布版本 v1');
+    expect(document.body.querySelector('article h1')?.textContent).toBe(
+      '发布文档',
+    );
+    expect(document.body.querySelector('article strong')?.textContent).toBe(
+      'Markdown 内容',
+    );
   });
 
   it('列表编辑弹窗按 Skill 名称提交标签', async () => {

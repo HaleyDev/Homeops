@@ -7,8 +7,10 @@ FRONTEND_IMAGE ?= $(REGISTRY)/$(IMAGE_NAMESPACE)/homeops-frontend:$(IMAGE_TAG)
 
 DOCKER ?= docker
 COMPOSE ?= docker compose
+PROD_COMPOSE = $(COMPOSE) -f docker-compose.yml
+DEV_COMPOSE = $(COMPOSE) -f docker-compose.dev.yml
 
-.PHONY: build build-backend build-frontend push push-backend push-frontend release deploy
+.PHONY: build build-backend build-frontend push push-backend push-frontend release deploy dev-up dev-down
 
 build: build-backend build-frontend
 
@@ -29,5 +31,11 @@ push-frontend:
 release: build push
 
 deploy:
-	$(COMPOSE) pull
-	$(COMPOSE) up -d
+	$(PROD_COMPOSE) pull
+	$(PROD_COMPOSE) up -d
+
+dev-up:
+	$(DEV_COMPOSE) up -d --remove-orphans
+
+dev-down:
+	$(DEV_COMPOSE) down

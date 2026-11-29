@@ -1,6 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  getPublishedSkillMarkdownApi,
   getSkillsApi,
   publishSkillVersionApi,
   updateSkillApi,
@@ -25,6 +26,10 @@ beforeEach(() => {
   requestClient.upload.mockResolvedValue({});
 });
 
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
 describe('api 请求', () => {
   it('把多标签序列化为后端要求的重复 tag 参数', async () => {
     const params = {
@@ -42,6 +47,21 @@ describe('api 请求', () => {
     expect(config.params).toEqual(params);
     expect(config.paramsSerializer.serialize(params)).toBe(
       `keyword=demo&page=2&page_size=50&tag=Ops&tag=${encodeURIComponent('值班')}`,
+    );
+  });
+
+  it('通过 Discovery 按名称读取发布版本的 SKILL.md', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      text: () => Promise.resolve('# 发布文档'),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(getPublishedSkillMarkdownApi('demo-skill')).resolves.toBe(
+      '# 发布文档',
+    );
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/.well-known/skills/demo-skill/SKILL.md',
     );
   });
 

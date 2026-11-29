@@ -94,6 +94,18 @@ export function getSkillsApi(params: SkillListParams = {}) {
   });
 }
 
+export async function getPublishedSkillMarkdownApi(name: string) {
+  const response = await fetch(
+    `/.well-known/skills/${encodeURIComponent(name)}/SKILL.md`,
+  );
+  if (!response.ok) {
+    throw new Error(
+      `Failed to load the published Skill document (${response.status}).`,
+    );
+  }
+  return response.text();
+}
+
 export function validateSkillApi(file: File) {
   return requestClient.upload<SkillValidationReport>(
     '/skill-hub/skills/validate/',
