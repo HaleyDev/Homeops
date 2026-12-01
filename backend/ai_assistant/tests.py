@@ -1,10 +1,13 @@
 from unittest.mock import Mock, call, patch
 
 from django.test import SimpleTestCase
+from google.adk.events import Event
+from google.genai import types
 
 from system_setting.services import EffectiveModelConfig, ModelConfigurationError
 
 from .services import chat_stream, get_runner, get_session_service
+from .streaming import TurnStreamCollector
 
 
 class SessionServiceTests(SimpleTestCase):
@@ -159,4 +162,68 @@ class PerTurnRunnerTests(SimpleTestCase):
         self.assertIn(
             "skill_hub_assistant",
             agent_class.call_args.kwargs["instruction"],
+        )
+
+
+class TurnStreamCollectorTests(SimpleTestCase):
+    def test_partial_tool_calls_only_emit_final_aggregate(self):
+        collector = TurnStreamCollector()
+        call_id = "call-transfer"
+
+        for partial, args in [
+            (True, {}),
+            (True, {}),
+            (False, {"agent_name": "skill_hub_assistant"}),
+        ]:
+            emitted = collector.process(
+                Event(
+                    author="homeops_assistant",
+                    partial=partial,
+                    content=types.Content(
+                        role="model",
+                        parts=[
+                            types.Part(
+                                function_call=types.FunctionCall(
+                                    id=call_id,
+                                    name="transfer_to_agent",
+                                    args=args,
+                                )
+                            )
+                        ],
+                    ),
+                )
+            )
+            self.assertEqual(len(emitted), 0 if partial else 1)
+
+        response_events = collector.process(
+            Event(
+                author="homeops_assistant",
+                content=types.Content(
+                    role="user",
+                    parts=[
+                        types.Part(
+                            function_response=types.FunctionResponse(
+                                id=call_id,
+                                name="transfer_to_agent",
+                                response={"result": None},
+                            )
+                        )
+                    ],
+                ),
+            )
+        )
+        result = collector.finish()
+
+        self.assertEqual(response_events[0].name, "tool_response")
+        self.assertEqual(
+            result.tool_calls,
+            [
+                {
+                    "id": call_id,
+                    "name": "transfer_to_agent",
+                    "args": {"agent_name": "skill_hub_assistant"},
+                    "status": "success",
+                    "result": {"result": None},
+                }
+            ],
         )

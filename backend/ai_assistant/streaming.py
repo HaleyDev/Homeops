@@ -49,6 +49,10 @@ class TurnStreamCollector:
         content = event.content
         for part in content.parts if content else []:
             if part.function_call:
+                # Partial chunks are followed by a complete aggregate. Consuming
+                # each chunk would duplicate the call with incomplete arguments.
+                if event.partial:
+                    continue
                 emitted.append(self._start_tool_call(part.function_call))
                 continue
             if part.function_response:
