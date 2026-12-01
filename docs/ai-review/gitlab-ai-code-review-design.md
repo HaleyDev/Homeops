@@ -50,7 +50,7 @@ HomeOps 已有：
 - `ai_review/review/`：当前 AI Code Review 业务；
 - `ai_review/test_generation/`：后续单元测试生成业务；
 - `ai_review/agent/`：共享 Claude Agent SDK 接入；
-- `ai_review/gitlab/`：共享 GitLab REST 与 Git 操作；
+- `backend/utils/gitlab.py`：共享 GitLab REST 与只读 Git 操作；
 - 共享 Webhook、项目配置、AutomationRun、工作区和审计接口。
 
 统一 API 前缀为 `/api/ai-review/`。单应用归属不改变执行隔离：`review` 使用 `ai-review` Queue，`test_generation` 使用 `ai-test` Queue，仍由不同 Worker Profile 消费。
