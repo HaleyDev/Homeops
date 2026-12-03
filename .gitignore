@@ -14,6 +14,8 @@ __pycache__/
 node_modules
 .pnpm-store
 
+test/*
+
 # 构建产物
 dist
 dist-ssr
@@ -80,6 +82,7 @@ package-lock.json
 .claude
 .codex
 skills-lock.json
+.qoder/skills/*
 .atomcode
 datalog
 .playwright-mcp

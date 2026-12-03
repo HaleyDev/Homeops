@@ -5,6 +5,8 @@
 > 目标位置：`backend/utils/gitlab.py`，作为后端公共工具类。
 >
 > 当前范围：只支持 AI Code Review，不考虑单元测试生成。
+>
+> 实现方式：REST API 使用 `python-gitlab`，代码检出保留 Git 命令。
 
 ## 1. 首版只做什么
 
@@ -40,7 +42,7 @@
 | `timeout_seconds` | `float` | GitLab REST API 请求超时时间 |
 | `git_timeout_seconds` | `float` | Git Clone/Fetch/Checkout 的超时时间 |
 | `_token` | `str` | Bot Token，私有保存，供 REST 和 Git 认证使用，禁止写入日志或拼进 clone URL |
-| `_http_client` | `httpx.Client` | 发送 REST 请求的同步 HTTP Client |
+| `_client` | `gitlab.Gitlab` | `python-gitlab` 客户端，负责 REST 请求、资源对象和自动分页 |
 
 构造方法建议：
 
@@ -296,15 +298,18 @@ with GitLabClient(base_url, token) as client:
 
 ## 4. 私有辅助方法
 
-首版只需要三个内部公共能力：
+首版只保留两个内部辅助方法：
 
 | 方法 | 作用 |
 | --- | --- |
-| `_request(method, path, *, params=None, json_data=None, expected_status=(200,))` | 统一 REST URL、Token、超时、状态码和 JSON 异常处理 |
-| `_get_paginated(path, *, params=None)` | 供 `list_merge_requests` 使用，按 `X-Next-Page` 读取列表 |
+| `_handle_api_errors()` | 将 `python-gitlab` 异常转换为脱敏的 `GitLabError` |
 | `_run_git(args, *, cwd=None)` | 统一执行 Git 命令、检查超时和返回码，并对输出脱敏 |
 
+MR 列表分页由 `python-gitlab` 的 `iterator=True` 处理，不再手写 `_request` 和 `_get_paginated`。
+
 不需要为首版单独设计复杂的重试框架、响应类型体系或十几个异常类。保留一个 `GitLabError` 基类，再按实际需要区分认证失败、资源不存在和请求失败即可。
+
+所有主动抛出的 `ValueError` 和 `GitLabError` 消息必须使用英文。SDK 或 Git 的原始错误详情可以保留，但由本类添加的包装消息必须使用英文；异常转换继续保留异常链，并在包装前清除 Token 和 Basic 认证信息。
 
 写请求不能盲目自动重试：创建 Note 或设置 Status 超时后，GitLab 可能已经处理成功，应记录失败并由任务恢复逻辑先查询或确认状态。
 
@@ -340,6 +345,6 @@ reject_merge()
 | 评论回写 | `create_merge_request_note`、`update_merge_request_note` |
 | 状态回写 | `set_commit_status` |
 | 生命周期 | `close`，以及可选的 `__enter__/__exit__` |
-| 内部辅助 | `_request`、`_get_paginated`、`_run_git` |
+| 内部辅助 | `_handle_api_errors`、`_run_git` |
 
 这就是当前 Code Review 首版需要的 GitLab 操作类。行内 Discussion、Note 恢复查询等能力确实可能有用，但等首版主流程跑通后再补，不提前扩大范围。

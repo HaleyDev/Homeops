@@ -66,6 +66,7 @@ INSTALLED_APPS = [
     # 本项目应用
     'accounts',
     'ai_assistant',
+    'ai_review',
     'system_setting',
     'knowledge',
     'skill_hub',

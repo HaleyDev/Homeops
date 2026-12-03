@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Homeops · 功能清单与开发计划</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --border: #e6e9f0;
+      --tree-line: #d5dbe7;
+      --text: #1f2430;
+      --text-secondary: #6b7280;
+      --primary: #4f6ef7;
+      --primary-soft: #eef1fe;
+      --done: #16a34a;
+      --done-soft: #e8f7ee;
+      --progress: #d97706;
+      --progress-soft: #fdf3e3;
+      --todo: #64748b;
+      --todo-soft: #eef2f7;
+      --blocked: #dc2626;
+      --blocked-soft: #fdecec;
+      --p0: #dc2626;
+      --p1: #d97706;
+      --p2: #64748b;
+      --radius: 12px;
+      --shadow: 0 1px 3px rgba(16, 24, 40, 0.06);
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .container { max-width: 1400px; margin: 0 auto; padding: 28px 24px 48px; }
+
+    /* Header */
+    .header { margin-bottom: 24px; }
+    .header h1 { font-size: 26px; font-weight: 700; letter-spacing: 0.5px; }
+    .header h1 span { color: var(--primary); }
+    .header .meta { color: var(--text-secondary); font-size: 13px; margin-top: 6px; display: flex; gap: 16px; flex-wrap: wrap; }
+    .header .desc { color: var(--text-secondary); margin-top: 6px; font-size: 14px; }
+
+    /* Layout: sidebar + content */
+    .layout { display: flex; gap: 20px; align-items: flex-start; }
+
+    /* Sidebar */
+    .sidebar {
+      width: 320px; flex-shrink: 0;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); box-shadow: var(--shadow);
+      display: flex; flex-direction: column;
+      position: sticky; top: 20px;
+      max-height: calc(100vh - 40px);
+    }
+    .sidebar-tools { padding: 14px 14px 10px; border-bottom: 1px solid var(--border); }
+    .sidebar-tools input[type="search"] {
+      width: 100%; padding: 8px 12px; border: 1px solid var(--border);
+      border-radius: 8px; font-size: 13px; outline: none; margin-bottom: 8px;
+    }
+    .sidebar-tools input[type="search"]:focus { border-color: var(--primary); }
+    .sidebar-tools .selects { display: flex; gap: 8px; }
+    .sidebar-tools select {
+      flex: 1; min-width: 0; padding: 6px 8px; border: 1px solid var(--border);
+      border-radius: 8px; font-size: 12px; background: #fff; color: var(--text); cursor: pointer;
+    }
+    .sidebar-tree { overflow-y: auto; padding: 10px 8px 14px; flex: 1; }
+    .sidebar-tree::-webkit-scrollbar { width: 6px; }
+    .sidebar-tree::-webkit-scrollbar-thumb { background: var(--tree-line); border-radius: 3px; }
+    .overview-link {
+      display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+      border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 600;
+      margin-bottom: 6px;
+    }
+    .overview-link:hover { background: #f6f8ff; }
+    .overview-link.active { background: var(--primary-soft); color: var(--primary); }
+
+    /* Tree */
+    .tree, .children { list-style: none; }
+    .children { margin-left: 11px; padding-left: 16px; }
+    .node { position: relative; }
+    .children > .node::before {
+      content: ''; position: absolute; left: -11px; top: 16px;
+      width: 11px; height: 1px; background: var(--tree-line);
+    }
+    .children > .node::after {
+      content: ''; position: absolute; left: -11px; top: 0; bottom: 0;
+      width: 1px; background: var(--tree-line);
+    }
+    .children > .node:last-child::after { height: 16px; bottom: auto; }
+    .children > .node.collapsed::after { bottom: auto; height: 16px; }
+    .node.collapsed > .children { display: none; }
+
+    .node-row {
+      display: flex; align-items: center; gap: 6px;
+      padding: 5px 8px 5px 2px; border-radius: 7px; min-height: 32px;
+      cursor: pointer; font-size: 13px;
+    }
+    .node-row:hover { background: #f6f8ff; }
+    .node.selected > .node-row { background: var(--primary-soft); }
+    .node.selected > .node-row .node-name { color: var(--primary); }
+
+    .toggle {
+      width: 18px; height: 18px; flex-shrink: 0;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 10px; color: var(--text-secondary);
+      border-radius: 4px; user-select: none; transition: transform .15s;
+    }
+    .toggle:hover { background: #e3e9fd; color: var(--primary); }
+    .node.collapsed > .node-row .toggle { transform: rotate(-90deg); }
+    .toggle.leaf { visibility: hidden; }
+
+    .node-name {
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0;
+    }
+    .module-node > .node-row .node-name { font-weight: 600; }
+    .node.selected .node-name { font-weight: 600; }
+    .sub-node .node-name { font-size: 12px; }
+    .sub-node.is-done > .node-row .node-name { color: var(--text-secondary); }
+    .node-icon { flex-shrink: 0; font-size: 13px; font-style: normal; }
+    .node-count { font-size: 11px; color: var(--text-secondary); flex-shrink: 0; }
+
+    .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; margin: 0 2px; }
+    .dot.done { background: var(--done); }
+    .dot.in_progress { background: var(--progress); }
+    .dot.todo { background: #cbd5e1; }
+    .dot.blocked { background: var(--blocked); }
+
+    .tree-empty { text-align: center; color: var(--text-secondary); font-size: 13px; padding: 24px 8px; }
+
+    /* Content */
+    .content { flex: 1; min-width: 0; }
+    .breadcrumb { font-size: 13px; color: var(--text-secondary); margin-bottom: 14px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .breadcrumb a { color: var(--primary); cursor: pointer; text-decoration: none; }
+    .breadcrumb a:hover { text-decoration: underline; }
+
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 24px 28px; margin-bottom: 20px; }
+    .panel h2 { font-size: 20px; font-weight: 700; }
+    .panel h3.section-title { font-size: 15px; font-weight: 600; margin-bottom: 12px; }
+    .panel .subtitle { color: var(--text-secondary); font-size: 13px; margin-top: 6px; }
+    .tag-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
+
+    .tag { display: inline-flex; align-items: center; font-size: 11px; font-weight: 600; padding: 2px 10px; border-radius: 20px; white-space: nowrap; }
+    .tag.status-done { color: var(--done); background: var(--done-soft); }
+    .tag.status-in_progress { color: var(--progress); background: var(--progress-soft); }
+    .tag.status-todo { color: var(--todo); background: var(--todo-soft); }
+    .tag.status-blocked { color: var(--blocked); background: var(--blocked-soft); }
+    .tag.priority { background: transparent; border: 1px solid currentColor; padding: 0 8px; }
+    .tag.priority.P0 { color: var(--p0); }
+    .tag.priority.P1 { color: var(--p1); }
+    .tag.priority.P2 { color: var(--p2); }
+    .tag.milestone { color: var(--primary); background: var(--primary-soft); }
+    .node-code { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 12px; color: var(--text-secondary); background: var(--todo-soft); padding: 2px 10px; border-radius: 6px; }
+
+    /* Stats */
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 14px; margin-bottom: 20px; }
+    .stat-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 20px; box-shadow: var(--shadow); }
+    .stat-card .num { font-size: 26px; font-weight: 700; }
+    .stat-card .label { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+    .stat-card .num.done { color: var(--done); }
+    .stat-card .num.progress { color: var(--progress); }
+    .stat-card .num.todo { color: var(--todo); }
+    .stat-card .num.total { color: var(--primary); }
+
+    .bar { height: 10px; background: var(--todo-soft); border-radius: 6px; overflow: hidden; display: flex; }
+    .bar .seg { height: 100%; }
+    .bar .seg.done { background: var(--done); }
+    .bar .seg.in_progress { background: var(--progress); }
+    .bar .seg.todo { background: #cbd5e1; }
+    .bar-row { display: flex; justify-content: space-between; font-size: 13px; color: var(--text-secondary); margin-bottom: 8px; }
+
+    /* Tables */
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th { text-align: left; font-size: 12px; color: var(--text-secondary); font-weight: 600; padding: 10px 12px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tbody tr.clickable { cursor: pointer; }
+    tbody tr.clickable:hover { background: #f6f8ff; }
+    td .cell-main { display: flex; align-items: center; gap: 8px; }
+
+    /* Plan grid */
+    .plan-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-top: 16px; }
+    .plan-item { background: #fafbff; border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; }
+    .plan-item .k { font-size: 12px; color: var(--text-secondary); }
+    .plan-item .v { font-size: 14px; font-weight: 600; margin-top: 2px; }
+
+    .empty-hint { color: var(--text-secondary); font-size: 13px; padding: 12px 0; }
+    .error-box { background: var(--blocked-soft); color: var(--blocked); border: 1px solid #f5c6c6; border-radius: var(--radius); padding: 24px; font-size: 14px; }
+    .error-box code { background: #fff; padding: 2px 8px; border-radius: 6px; font-size: 13px; display: inline-block; margin-top: 8px; }
+
+    .footer { text-align: center; color: var(--text-secondary); font-size: 12px; margin-top: 28px; }
+
+    @media (max-width: 860px) {
+      .container { padding: 18px 14px 36px; }
+      .layout { flex-direction: column; }
+      .sidebar { width: 100%; position: static; max-height: 420px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <h1><span id="project-name">Homeops</span> · 功能清单与开发计划</h1>
+      <div class="meta">
+        <span id="project-version"></span>
+        <span id="project-updated"></span>
+      </div>
+      <p class="desc" id="project-desc"></p>
+    </header>
+
+    <div id="app"></div>
+
+    <footer class="footer">数据来源：dev_plane/features.json · 修改 JSON 后刷新页面即可更新</footer>
+  </div>
+
+  <script>
+    let DATA = null;
+    // selected: {type:'overview'} | {type:'module', mid} | {type:'feature', mid, fid} | {type:'sub', mid, fid, sub}
+    const state = { keyword: '', status: '', priority: '', selected: { type: 'overview' } };
+
+    async function init() {
+      const app = document.getElementById('app');
+      try {
+        const resp = await fetch('./features.json');
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+        DATA = await resp.json();
+      } catch (e) {
+        app.innerHTML = `
+          <div class="error-box">
+            <strong>无法加载 features.json</strong>（${e.message}）<br/>
+            直接双击 HTML 打开时浏览器会拦截本地文件请求，请在本目录启动一个静态服务后访问：
+            <br/><code>cd dev_plane &amp;&amp; python3 -m http.server 8899</code>
+            <br/>然后打开 <code>http://localhost:8899</code>
+          </div>`;
+        return;
+      }
+      document.getElementById('project-name').textContent = DATA.project || 'Homeops';
+      document.getElementById('project-version').textContent = '版本 ' + (DATA.version || '-');
+      document.getElementById('project-updated').textContent = '更新于 ' + (DATA.updatedAt || '-');
+      document.getElementById('project-desc').textContent = DATA.description || '';
+      render();
+    }
+
+    /* ---------- 数据工具 ---------- */
+    function getModule(mid) { return DATA.modules.find(m => m.id === mid); }
+    function getFeature(m, fid) { return m ? m.features.find(f => f.id === fid) : null; }
+    function statusText(s) { return DATA.statusLegend[s] || s; }
+    function statusTag(s) { return `<span class="tag status-${s}">${statusText(s)}</span>`; }
+    function priorityTag(p) { return p ? `<span class="tag priority ${p}">${p}</span>` : ''; }
+    function dot(s) { return `<span class="dot ${s}"></span>`; }
+
+    function matchFeature(f) {
+      if (state.status && f.status !== state.status) return false;
+      if (state.keyword) {
+        const kw = state.keyword.toLowerCase();
+        const haystack = [f.name, ...(f.subFeatures || []).map(s => s.name)].join(' ').toLowerCase();
+        if (!haystack.includes(kw)) return false;
+      }
+      return true;
+    }
+    function visibleModules() {
+      return DATA.modules
+        .map(m => ({ ...m, features: m.features.filter(matchFeature) }))
+        .filter(m => m.features.length > 0);
+    }
+    function isFiltering() { return !!(state.keyword || state.status); }
+
+    /* ---------- 整体渲染 ---------- */
+    function render() {
+      const app = document.getElementById('app');
+      const modules = visibleModules();
+
+      // 选中节点被过滤掉时回到总览
+      const sel = state.selected;
+      if (sel.type !== 'overview') {
+        const m = getModule(sel.mid);
+        const f = m && getFeature(m, sel.fid);
+        if (!m || (sel.type !== 'module' && (!f || !matchFeature(f))) ||
+            (sel.type === 'module' && isFiltering() && !modules.some(x => x.id === m.id))) {
+          state.selected = { type: 'overview' };
+        }
+      }
+
+      app.innerHTML = `
+        <div class="layout">
+          <aside class="sidebar">
+            <div class="sidebar-tools">
+              <input type="search" id="f-keyword" placeholder="搜索 feature / sub feature…" value="${esc(state.keyword)}" />
+              <div class="selects">
+                <select id="f-status">
+                  <option value="">全部状态</option>
+                  ${Object.entries(DATA.statusLegend).map(([k, v]) =>
+                    `<option value="${k}" ${state.status === k ? 'selected' : ''}>${v}</option>`).join('')}
+                </select>
+                <select id="f-priority">
+                  <option value="">全部优先级</option>
+                  ${Object.entries(DATA.priorityLegend).map(([k, v]) =>
+                    `<option value="${k}" ${state.priority === k ? 'selected' : ''}>${k} ${v}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+            <div class="sidebar-tree">
+              <div class="overview-link ${state.selected.type === 'overview' ? 'active' : ''}" data-nav="overview">
+                <i class="node-icon">📊</i>总览
+              </div>
+              ${modules.length ? `<ul class="tree">${modules.map(renderModuleNode).join('')}</ul>`
+                               : '<div class="tree-empty">没有匹配的功能项</div>'}
+            </div>
+          </aside>
+          <main class="content" id="content">${renderContent()}</main>
+        </div>
+      `;
+
+      bindFilters();
+      bindTree();
+      bindContent();
+    }
+
+    /* ---------- 侧边栏树 ---------- */
+    function renderModuleNode(m) {
+      const sel = state.selected;
+      const isSelected = sel.type === 'module' && sel.mid === m.id;
+      // 选中子孙节点或筛选时展开
+      const expanded = isFiltering() || (sel.mid === m.id);
+      const doneCount = m.features.filter(f => f.status === 'done').length;
+      return `
+        <li class="node module-node ${expanded ? '' : 'collapsed'} ${isSelected ? 'selected' : ''}" data-mid="${m.id}">
+          <div class="node-row" data-nav="module" data-mid="${m.id}">
+            <span class="toggle" data-toggle>▾</span>
+            <i class="node-icon">📁</i>
+            <span class="node-name" title="${esc(m.name)}">${esc(m.name)}</span>
+            <span class="node-count">${doneCount}/${m.features.length}</span>
+          </div>
+          <ul class="children">
+            ${m.features.map(f => renderFeatureNode(m, f)).join('')}
+          </ul>
+        </li>`;
+    }
+
+    function renderFeatureNode(m, f) {
+      const sel = state.selected;
+      const isSelected = sel.type === 'feature' && sel.mid === m.id && sel.fid === f.id;
+      const expanded = isFiltering() || (sel.mid === m.id && sel.fid === f.id);
+      const hasChildren = f.subFeatures && f.subFeatures.length;
+      return `
+        <li class="node feature-node ${expanded ? '' : 'collapsed'} ${isSelected ? 'selected' : ''}">
+          <div class="node-row" data-nav="feature" data-mid="${m.id}" data-fid="${f.id}">
+            <span class="toggle ${hasChildren ? '' : 'leaf'}" ${hasChildren ? 'data-toggle' : ''}>▾</span>
+            ${dot(f.status)}
+            <span class="node-name" title="${esc(f.name)}">${esc(f.name)}</span>
+          </div>
+          ${hasChildren ? `
+            <ul class="children">
+              ${f.subFeatures.map((s, i) => renderSubNode(m, f, s, i)).join('')}
+            </ul>` : ''}
+        </li>`;
+    }
+
+    function renderSubNode(m, f, s, i) {
+      const sel = state.selected;
+      const isSelected = sel.type === 'sub' && sel.mid === m.id && sel.fid === f.id && sel.sub === i;
+      return `
+        <li class="node sub-node ${s.status === 'done' ? 'is-done' : ''} ${isSelected ? 'selected' : ''}">
+          <div class="node-row" data-nav="sub" data-mid="${m.id}" data-fid="${f.id}" data-sub="${i}">
+            <span class="toggle leaf">▾</span>
+            ${dot(s.status)}
+            <span class="node-name" title="${esc(s.name)}">${esc(s.name)}</span>
+          </div>
+        </li>`;
+    }
+
+    function bindTree() {
+      document.querySelectorAll('[data-toggle]').forEach(t => {
+        t.addEventListener('click', e => {
+          e.stopPropagation();
+          t.closest('.node').classList.toggle('collapsed');
+        });
+      });
+      document.querySelectorAll('[data-nav]').forEach(row => {
+        row.addEventListener('click', () => {
+          const type = row.dataset.nav;
+          if (type === 'overview') state.selected = { type: 'overview' };
+          else if (type === 'module') state.selected = { type: 'module', mid: row.dataset.mid };
+          else if (type === 'feature') state.selected = { type: 'feature', mid: row.dataset.mid, fid: row.dataset.fid };
+          else state.selected = { type: 'sub', mid: row.dataset.mid, fid: row.dataset.fid, sub: Number(row.dataset.sub) };
+          render();
+          // 保持侧边栏滚动位置
+        });
+      });
+    }
+
+    /* ---------- 右侧内容 ---------- */
+    function renderContent() {
+      const sel = state.selected;
+      if (sel.type === 'module') return renderModuleDetail(sel);
+      if (sel.type === 'feature') return renderFeatureDetail(sel);
+      if (sel.type === 'sub') return renderSubDetail(sel);
+      return renderOverview();
+    }
+
+    function renderOverview() {
+      const features = DATA.modules.flatMap(m => m.features);
+      const counts = { done: 0, in_progress: 0, todo: 0, blocked: 0 };
+      features.forEach(f => { counts[f.status] = (counts[f.status] || 0) + 1; });
+      const total = features.length;
+      const pct = s => total ? (counts[s] / total * 100).toFixed(1) : 0;
+
+      return `
+        <div class="stats">
+          <div class="stat-card"><div class="num total">${DATA.modules.length}</div><div class="label">功能模块</div></div>
+          <div class="stat-card"><div class="num total">${total}</div><div class="label">Feature 总数</div></div>
+          <div class="stat-card"><div class="num done">${counts.done}</div><div class="label">已完成</div></div>
+          <div class="stat-card"><div class="num progress">${counts.in_progress}</div><div class="label">进行中</div></div>
+          <div class="stat-card"><div class="num todo">${counts.todo + (counts.blocked || 0)}</div><div class="label">未开始 / 受阻</div></div>
+        </div>
+        <section class="panel">
+          <div class="bar-row"><span>整体进度（按 Feature 计）</span><span>完成率 ${pct('done')}%</span></div>
+          <div class="bar">
+            <div class="seg done" style="width:${pct('done')}%"></div>
+            <div class="seg in_progress" style="width:${pct('in_progress')}%"></div>
+            <div class="seg todo" style="width:${pct('todo')}%"></div>
+          </div>
+        </section>
+        <section class="panel">
+          <h3 class="section-title">各模块 Feature 一览（点击行进入详情）</h3>
+          <table>
+            <thead><tr><th>模块</th><th>Feature</th><th>状态</th><th>优先级</th><th>里程碑</th><th>计划时间</th></tr></thead>
+            <tbody>
+              ${DATA.modules.map(m => m.features.map(f => `
+                <tr class="clickable" data-goto-feature="${m.id}|${f.id}">
+                  <td style="white-space:nowrap">${esc(m.name)}</td>
+                  <td><div class="cell-main">${dot(f.status)}${esc(f.name)}</div></td>
+                  <td>${statusTag(f.status)}</td>
+                  <td>${priorityTag(f.priority)}</td>
+                  <td style="white-space:nowrap">${esc(f.plan?.milestone || '-')}</td>
+                  <td style="white-space:nowrap">${esc(f.plan?.start || '?')} ~ ${esc(f.plan?.end || '?')}</td>
+                </tr>`).join('')).join('')}
+            </tbody>
+          </table>
+        </section>`;
+    }
+
+    function renderModuleDetail(sel) {
+      const m = getModule(sel.mid);
+      if (!m) return renderOverview();
+      const doneCount = m.features.filter(f => f.status === 'done').length;
+      const donePct = m.features.length ? (doneCount / m.features.length * 100).toFixed(0) : 0;
+      return `
+        <nav class="breadcrumb"><a data-goto="overview">总览</a> / <span>${esc(m.name)}</span></nav>
+        <section class="panel">
+          <h2>📁 ${esc(m.name)}</h2>
+          <p class="subtitle">${esc(m.description || '')}</p>
+          <div class="tag-row">
+            <span class="node-code">${esc(m.code || '')}</span>
+            <span class="tag milestone">${doneCount}/${m.features.length} 已完成</span>
+          </div>
+          <div style="margin-top:18px">
+            <div class="bar-row"><span>模块完成度</span><span>${donePct}%</span></div>
+            <div class="bar"><div class="seg done" style="width:${donePct}%"></div></div>
+          </div>
+        </section>
+        <section class="panel">
+          <h3 class="section-title">Feature 列表（点击行进入详情）</h3>
+          <table>
+            <thead><tr><th>Feature</th><th>状态</th><th>优先级</th><th>里程碑</th><th>计划时间</th><th>负责人</th></tr></thead>
+            <tbody>
+              ${m.features.map(f => `
+                <tr class="clickable" data-goto-feature="${m.id}|${f.id}">
+                  <td><div class="cell-main">${dot(f.status)}${esc(f.name)}</div></td>
+                  <td>${statusTag(f.status)}</td>
+                  <td>${priorityTag(f.priority)}</td>
+                  <td style="white-space:nowrap">${esc(f.plan?.milestone || '-')}</td>
+                  <td style="white-space:nowrap">${esc(f.plan?.start || '?')} ~ ${esc(f.plan?.end || '?')}</td>
+                  <td>${esc(f.plan?.owner || '-')}</td>
+                </tr>`).join('')}
+            </tbody>
+          </table>
+        </section>`;
+    }
+
+    function renderFeatureDetail(sel) {
+      const m = getModule(sel.mid);
+      const f = getFeature(m, sel.fid);
+      if (!f) return renderOverview();
+      const plan = f.plan || {};
+      return `
+        <nav class="breadcrumb">
+          <a data-goto="overview">总览</a> /
+          <a data-goto-module="${m.id}">${esc(m.name)}</a> /
+          <span>${esc(f.name)}</span>
+        </nav>
+        <section class="panel">
+          <h2>${esc(f.name)}</h2>
+          <div class="tag-row">
+            ${statusTag(f.status)} ${priorityTag(f.priority)}
+            ${plan.milestone ? `<span class="tag milestone">${esc(plan.milestone)}</span>` : ''}
+          </div>
+          <div class="plan-grid">
+            <div class="plan-item"><div class="k">里程碑</div><div class="v">${esc(plan.milestone || '-')}</div></div>
+            <div class="plan-item"><div class="k">计划开始</div><div class="v">${esc(plan.start || '-')}</div></div>
+            <div class="plan-item"><div class="k">计划结束</div><div class="v">${esc(plan.end || '-')}</div></div>
+            <div class="plan-item"><div class="k">负责方</div><div class="v">${esc(plan.owner || '-')}</div></div>
+          </div>
+        </section>
+        <section class="panel">
+          <h3 class="section-title">Sub Feature（${(f.subFeatures || []).length}）</h3>
+          ${(f.subFeatures && f.subFeatures.length) ? `
+            <table>
+              <thead><tr><th>子功能</th><th>状态</th></tr></thead>
+              <tbody>
+                ${f.subFeatures.map((s, i) => `
+                  <tr class="clickable" data-goto-sub="${m.id}|${f.id}|${i}">
+                    <td><div class="cell-main">${dot(s.status)}${esc(s.name)}</div></td>
+                    <td>${statusTag(s.status)}</td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>` : '<div class="empty-hint">暂无子功能</div>'}
+        </section>`;
+    }
+
+    function renderSubDetail(sel) {
+      const m = getModule(sel.mid);
+      const f = getFeature(m, sel.fid);
+      const s = f && f.subFeatures ? f.subFeatures[sel.sub] : null;
+      if (!s) return renderOverview();
+      return `
+        <nav class="breadcrumb">
+          <a data-goto="overview">总览</a> /
+          <a data-goto-module="${m.id}">${esc(m.name)}</a> /
+          <a data-goto-feature="${m.id}|${f.id}">${esc(f.name)}</a> /
+          <span>${esc(s.name)}</span>
+        </nav>
+        <section class="panel">
+          <h2>${esc(s.name)}</h2>
+          <div class="tag-row">${statusTag(s.status)}</div>
+          <div class="plan-grid">
+            <div class="plan-item"><div class="k">所属模块</div><div class="v">${esc(m.name)}</div></div>
+            <div class="plan-item"><div class="k">所属 Feature</div><div class="v">${esc(f.name)}</div></div>
+            <div class="plan-item"><div class="k">当前状态</div><div class="v">${statusText(s.status)}</div></div>
+          </div>
+        </section>`;
+    }
+
+    function bindContent() {
+      document.querySelectorAll('[data-goto]').forEach(el =>
+        el.addEventListener('click', () => { state.selected = { type: 'overview' }; render(); }));
+      document.querySelectorAll('[data-goto-module]').forEach(el =>
+        el.addEventListener('click', () => { state.selected = { type: 'module', mid: el.dataset.gotoModule }; render(); }));
+      document.querySelectorAll('[data-goto-feature]').forEach(el =>
+        el.addEventListener('click', () => {
+          const [mid, fid] = el.dataset.gotoFeature.split('|');
+          state.selected = { type: 'feature', mid, fid }; render();
+        }));
+      document.querySelectorAll('[data-goto-sub]').forEach(el =>
+        el.addEventListener('click', () => {
+          const [mid, fid, sub] = el.dataset.gotoSub.split('|');
+          state.selected = { type: 'sub', mid, fid, sub: Number(sub) }; render();
+        }));
+    }
+
+    /* ---------- 筛选 ---------- */
+    function bindFilters() {
+      const kw = document.getElementById('f-keyword');
+      kw.addEventListener('input', debounce(() => { state.keyword = kw.value.trim(); render(); focusKeyword(); }, 250));
+      document.getElementById('f-status').addEventListener('change', e => { state.status = e.target.value; render(); });
+      document.getElementById('f-priority').addEventListener('change', e => { state.priority = e.target.value; render(); });
+    }
+
+    function focusKeyword() {
+      const kw = document.getElementById('f-keyword');
+      kw.focus();
+      kw.setSelectionRange(kw.value.length, kw.value.length);
+    }
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function debounce(fn, ms) {
+      let t;
+      return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
+    }
+
+    init();
+  </script>
+</body>
+</html>

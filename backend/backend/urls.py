@@ -17,6 +17,7 @@ urlpatterns = [
     path('api/', include([
         path('', include('accounts.urls')),
         path('ai/', include('ai_assistant.urls')),
+        path('ai-review/', include('ai_review.urls')),
         path('system-setting/', include('system_setting.urls')),
         path('', include('knowledge.urls')),
         path('skill-hub/', include('skill_hub.urls')),
