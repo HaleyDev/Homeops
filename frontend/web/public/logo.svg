@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title desc">
+  <title id="title">HomeOps — Ops Prompt</title>
+  <desc id="desc">A terminal prompt inside a continuous house outline, on a deep navy tile.</desc>
+  <rect x="16" y="16" width="224" height="224" rx="58" fill="#111827"/>
+  <path d="M70 183v-77l58-50 58 50v77c0 9.4-7.6 17-17 17H87c-9.4 0-17-7.6-17-17Z" fill="none" stroke="#F8FAFC" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="m96 126 26 24-26 24" fill="none" stroke="#34D399" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M141 174h24" fill="none" stroke="#34D399" stroke-width="14" stroke-linecap="round"/>
+</svg>

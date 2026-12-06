@@ -12,6 +12,11 @@ export const overridesPreferences = defineOverridesPreferences({
     enableRefreshToken: true,
     name: import.meta.env.VITE_APP_TITLE,
   },
+  logo: {
+    fit: 'contain',
+    source: '/logo.svg',
+    sourceDark: '/logo.svg',
+  },
   copyright: {
     enable: false,
     icp: '',
