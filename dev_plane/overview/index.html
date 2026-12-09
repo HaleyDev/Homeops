@@ -213,7 +213,7 @@
 
     <div id="app"></div>
 
-    <footer class="footer">数据来源：dev_plane/features.json · 修改 JSON 后刷新页面即可更新</footer>
+    <footer class="footer">数据来源：dev_plane/overview/features.json · 修改 JSON 后刷新页面即可更新 · 各 Feature 执行任务见 dev_plane/plans/</footer>
   </div>
 
   <script>
@@ -232,7 +232,7 @@
           <div class="error-box">
             <strong>无法加载 features.json</strong>（${e.message}）<br/>
             直接双击 HTML 打开时浏览器会拦截本地文件请求，请在本目录启动一个静态服务后访问：
-            <br/><code>cd dev_plane &amp;&amp; python3 -m http.server 8899</code>
+            <br/><code>cd dev_plane/overview &amp;&amp; python3 -m http.server 8899</code>
             <br/>然后打开 <code>http://localhost:8899</code>
           </div>`;
         return;
