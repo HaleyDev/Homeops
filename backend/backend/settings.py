@@ -330,6 +330,8 @@ structlog.configure(
 )
 
 _LOG_LEVEL = os.environ.get('LOG_LEVEL', 'INFO')
+_LOG_FILE = os.environ.get('LOG_FILE', str(BASE_DIR / 'logs' / 'backend.log'))
+_LOG_HANDLERS = ['console']
 
 LOGGING = {
     'version': 1,
@@ -340,6 +342,12 @@ LOGGING = {
             'processor': _LOG_RENDERER,
             'foreign_pre_chain': _STRUCTLOG_FOREIGN_PRE_CHAIN,
         },
+        # 落盘专用：无论 DEBUG 与否都输出 JSON 结构化日志
+        'structlog_json': {
+            '()': structlog.stdlib.ProcessorFormatter,
+            'processor': structlog.processors.JSONRenderer(),
+            'foreign_pre_chain': _STRUCTLOG_FOREIGN_PRE_CHAIN,
+        },
     },
     'handlers': {
         'console': {
@@ -348,24 +356,36 @@ LOGGING = {
         },
     },
     'root': {
-        'handlers': ['console'],
+        'handlers': _LOG_HANDLERS,
         'level': _LOG_LEVEL,
     },
     'loggers': {
         'django': {
-            'handlers': ['console'],
+            'handlers': _LOG_HANDLERS,
             'level': _LOG_LEVEL,
             'propagate': False,
         },
         'django_structlog': {
-            'handlers': ['console'],
+            'handlers': _LOG_HANDLERS,
             'level': 'INFO',
             'propagate': False,
         },
         'accounts': {
-            'handlers': ['console'],
+            'handlers': _LOG_HANDLERS,
             'level': _LOG_LEVEL,
             'propagate': False,
         },
     },
 }
+
+if _LOG_FILE:
+    os.makedirs(os.path.dirname(_LOG_FILE) or '.', exist_ok=True)
+    LOGGING['handlers']['file'] = {
+        'class': 'logging.handlers.RotatingFileHandler',
+        'filename': _LOG_FILE,
+        'maxBytes': 10 * 1024 * 1024,
+        'backupCount': 5,
+        'encoding': 'utf-8',
+        'formatter': 'structlog_json',
+    }
+    _LOG_HANDLERS.append('file')
