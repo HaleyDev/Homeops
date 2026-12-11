@@ -15,5 +15,7 @@ cryptography==50.0.2
 celery[redis]==5.7.0
 httpx==0.28.1
 python-gitlab==6.5.0
+claude-agent-sdk==0.2.190
+jsonschema==4.26.0
 pgvector==0.4.2
 PyYAML==6.0.3

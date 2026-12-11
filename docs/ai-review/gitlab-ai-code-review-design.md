@@ -49,7 +49,7 @@ HomeOps 已有：
 
 - `ai_review/review/`：当前 AI Code Review 业务；
 - `ai_review/test_generation/`：后续单元测试生成业务；
-- `ai_review/agent/`：共享 Claude Agent SDK 接入；
+- `backend/utils/claude_code/`：共享 Claude Agent SDK 接入；业务层准备好代码、diff 和 Skill 文件后，只传入任务工作区与当前 Skill 名称；
 - `backend/utils/gitlab.py`：共享 GitLab REST 与只读 Git 操作；
 - 共享 Webhook、项目配置、AutomationRun、工作区和审计接口。
 
@@ -101,7 +101,7 @@ GitLab CI Job C（running） ── Job Hook ──┘       │
                                                ├─ 解析并验证 MR + head_sha
                                                ├─ 创建或恢复单个 AutomationRun
                                                ├─ 获取 MR / diff / diff_refs
-                                               ├─ 准备精确 SHA 只读工作区
+                                               ├─ 准备精确 SHA 代码、完整 MR diff 和受控 Skill 工作区
                                                ├─ 只调用当前 Skill 的 Agent
                                                ├─ 校验 Schema / Finding / 指纹
                                                ├─ 再次校验 MR head_sha
@@ -151,7 +151,8 @@ Celery Review Worker
   ├─ 查询并唯一匹配打开的 MR，验证 Job SHA == MR head SHA
   ├─ 创建或恢复单个 AutomationRun → RUNNING
   ├─ GitLab 查询 MR / diff
-  ├─ Git Fetch + Checkout 精确 SHA
+  ├─ 创建独立任务目录，Git Clone/Fetch + Checkout 精确 SHA 到 repo/
+  ├─ 将完整 MR diff 写入 review_diff.patch，并复制当前受控 Skill 包到 .claude/skills/
   ├─ 只执行当前 skill_key 对应的 Claude Agent Review
   ├─ JSON Schema、路径、行号和 Finding 校验
   ├─ 计算当前 Skill 的 gate_decision
@@ -180,8 +181,8 @@ prepare → execute_current_skill → validate → decide_gate → publish → f
 
 这些只是单个 Run 内部用于故障恢复的技术步骤，不是 CI 业务阶段，也不会触发下一个 ReviewSkill。
 
-- `prepare`：查询 CI Job 映射和 MR，冻结 SHA，准备只读工作区；
-- `execute_current_skill`：加载当前 Skill 的 Prompt、Schema 和只读 Agent Profile；
+- `prepare`：查询 CI Job 映射和 MR，冻结 SHA，创建任务目录，检出代码、生成完整 MR diff，并复制当前受控 Skill 包；
+- `execute_current_skill`：从任务根目录加载当前 Skill 的 `SKILL.md`、`output_schema.json` 和固定只读 Agent Profile；
 - `validate`：检查 Schema、Finding、指纹、行号和最新 SHA；
 - `decide_gate`：根据当前 Skill 的阻塞策略计算 `PASS/FAIL/ERROR`，不让模型直接决定 CI 退出码；
 - `publish`：由 Worker 内的 Review Orchestrator 回写当前 Skill 的 GitLab 结果；
