@@ -1,38 +1,51 @@
-import structlog
-from rest_framework.exceptions import ValidationError
+from django.db import transaction
+from rest_framework import mixins, status, viewsets
+from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny
-from rest_framework.views import APIView
+from rest_framework.response import Response
 
-from backend.api import ok
+from backend.api import ApiResponseMixin
 
-logger = structlog.get_logger(__name__)
+from .models import CodeReviewRun
+from .serializers import (
+    CodeReviewRunCreateSerializer,
+    CodeReviewRunResultSerializer,
+    CodeReviewRunSerializer,
+)
+from .tasks import dispatch_code_review
 
 
-class GitLabJobWebhookView(APIView):
-    """最简 Job Hook 接收端：只校验并打印代码相关字段。
+class CodeReviewRunViewSet(
+    ApiResponseMixin,
+    mixins.CreateModelMixin,
+    mixins.RetrieveModelMixin,
+    mixins.ListModelMixin,
+    viewsets.GenericViewSet,
+):
+    """Code Review 任务创建、列表、状态查询和结果查询的基础接口。"""
 
-    Secret 校验、事件去重、入库和 Celery 投递按设计文档后续补充，
-    当前阶段不执行任何耗时操作。
-    """
-
-    authentication_classes = []
+    queryset = CodeReviewRun.objects.all()
+    serializer_class = CodeReviewRunSerializer
     permission_classes = [AllowAny]
+    http_method_names = ['get', 'post', 'head', 'options']
 
-    def post(self, request):
-        payload = request.data
-        commit = payload.get('commit') or {}
-        data = {
-            'project_id': payload.get('project_id'),
-            'ref': payload.get('ref'),
-            'sha': payload.get('sha'),
-            'checkout_sha': payload.get('checkout_sha'),
-            'commit_message': commit.get('message'),
-            'commit_author': commit.get('author_name'),
-        }
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        with transaction.atomic():
+            run = serializer.save()
+            transaction.on_commit(lambda: dispatch_code_review(run.id))
+        return Response(serializer.data, status=status.HTTP_202_ACCEPTED)
 
-        missing = [key for key in ('project_id', 'ref', 'sha') if not data[key]]
-        if missing:
-            raise ValidationError({key: 'This field is required.' for key in missing})
+    def get_serializer_class(self):
+        if self.action == 'create':
+            return CodeReviewRunCreateSerializer
+        if self.action == 'result':
+            return CodeReviewRunResultSerializer
+        return super().get_serializer_class()
 
-        logger.info('gitlab_job_hook_received', **data)
-        return ok(data=data)
+    @action(detail=True, methods=['get'])
+    def result(self, request, *args, **kwargs):
+        run = self.get_object()
+        serializer = self.get_serializer(run)
+        return Response(serializer.data)

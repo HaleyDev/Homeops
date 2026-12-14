@@ -1,11 +1,11 @@
-from django.urls import path
+from django.urls import include, path
+from rest_framework.routers import DefaultRouter
 
-from .views import GitLabJobWebhookView
+from .views import CodeReviewRunViewSet
+
+router = DefaultRouter()
+router.register('runs', CodeReviewRunViewSet, basename='code-review-run')
 
 urlpatterns = [
-    path(
-        'webhooks/gitlab/job/',
-        GitLabJobWebhookView.as_view(),
-        name='gitlab-job-webhook',
-    ),
+    path('', include(router.urls)),
 ]

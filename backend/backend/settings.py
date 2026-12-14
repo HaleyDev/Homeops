@@ -233,6 +233,29 @@ CELERY_BEAT_SCHEDULE = {
 }
 
 
+# AI Review 在独立 Worker 中检出代码并执行受信任的 Claude Code Skill。
+AI_REVIEW_WORKSPACE_ROOT = os.environ.get(
+    'AI_REVIEW_WORKSPACE_ROOT', '/data/ai-review/workspaces'
+)
+AI_REVIEW_SKILL_ROOT = os.environ.get(
+    'AI_REVIEW_SKILL_ROOT', str(BASE_DIR / 'ai_review' / 'skills')
+)
+AI_REVIEW_SKILL_NAME = os.environ.get('AI_REVIEW_SKILL_NAME', 'code-review')
+AI_REVIEW_GITLAB_BASE_URL = os.environ.get('AI_REVIEW_GITLAB_BASE_URL', '')
+AI_REVIEW_GITLAB_BOT_TOKEN = os.environ.get('AI_REVIEW_GITLAB_BOT_TOKEN', '')
+AI_REVIEW_CLAUDE_MODEL = os.environ.get('AI_REVIEW_CLAUDE_MODEL', '')
+AI_REVIEW_CLAUDE_API_KEY = os.environ.get('AI_REVIEW_CLAUDE_API_KEY', '')
+AI_REVIEW_CLAUDE_BASE_URL = os.environ.get('AI_REVIEW_CLAUDE_BASE_URL', '')
+AI_REVIEW_CLAUDE_CLI_PATH = os.environ.get('AI_REVIEW_CLAUDE_CLI_PATH') or None
+AI_REVIEW_CLAUDE_MAX_TURNS = int(os.environ.get('AI_REVIEW_CLAUDE_MAX_TURNS', '20'))
+AI_REVIEW_CLAUDE_MAX_BUDGET_USD = float(
+    os.environ.get('AI_REVIEW_CLAUDE_MAX_BUDGET_USD', '2.0')
+)
+AI_REVIEW_CLAUDE_TIMEOUT_SECONDS = float(
+    os.environ.get('AI_REVIEW_CLAUDE_TIMEOUT_SECONDS', '600')
+)
+
+
 # 知识库原始文件：大文件由 Django 写入临时文件，业务层再流式校验和落盘。
 KNOWLEDGE_UPLOAD_ROOT = os.environ.get(
     'KNOWLEDGE_UPLOAD_ROOT', str(BASE_DIR / 'data' / 'knowledge')
