@@ -203,7 +203,6 @@ backend/ai_review/review/skills/
 | --- | --- |
 | `model` | 独立代码评审模型，不复用 AI 助手的全局 `text` 选择 |
 | `env` | 仅显式补充必要模型配置；父进程环境清理由专用 Worker/容器负责 |
-| `cli_path` | 可选的 CLI 路径，默认使用 SDK 随包提供的 Claude Code CLI |
 
 Executor 只验证目标 Skill 包已经存在于当前工作区，并通过 `skills=[skill_name]`、`setting_sources=['project']` 和显式 `/<skill_name>` 调用加载它；公共模块不解析 `build_name`，也不从数据库或目标仓库选择 Skill。
 
@@ -240,7 +239,6 @@ Executor 只验证目标 Skill 包已经存在于当前工作区，并通过 `sk
 | `strict_mcp_config` | 设置为 `True`，忽略仓库和用户提供的其他 MCP 配置 |
 | `output_format` | 使用任务工作区内当前 Skill 的 `output_schema.json` |
 | `max_turns` | 必须设置，防止无限 Agent Loop |
-| `max_budget_usd` | 必须设置，并保留 SDK 费用估计可能超出的余量 |
 | `include_partial_messages` | 后台批处理默认关闭 |
 | `env` | 只显式补充必要模型配置；SDK 会继承父进程环境，因此专用 Worker 不得预置 GitLab Token、数据库密码或 Broker 凭据 |
 | `sandbox` | 可作为纵深防御，但不能替代容器隔离 |

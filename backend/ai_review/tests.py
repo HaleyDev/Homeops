@@ -5,11 +5,12 @@ from unittest import mock
 
 from django.test import SimpleTestCase, override_settings
 
+from system_setting.models import SelectionCategory
 from utils.claude_code import ClaudeCodeTimeoutError
 from utils.gitlab import GitLabError
 
 from .models import CodeReviewRun
-from .tasks import execute_code_review
+from .tasks import _build_claude_executor, execute_code_review
 
 
 class CodeReviewExecutionTests(SimpleTestCase):
@@ -27,10 +28,8 @@ class CodeReviewExecutionTests(SimpleTestCase):
         self.settings_override = override_settings(
             AI_REVIEW_WORKSPACE_ROOT=str(self.workspace_root),
             AI_REVIEW_SKILL_ROOT=str(self.skill_root),
-            AI_REVIEW_SKILL_NAME='code-review',
             AI_REVIEW_GITLAB_BASE_URL='https://gitlab.example.com',
             AI_REVIEW_GITLAB_BOT_TOKEN='test-token',
-            AI_REVIEW_CLAUDE_MODEL='claude-test',
         )
         self.settings_override.enable()
         self.addCleanup(self.settings_override.disable)
@@ -43,6 +42,31 @@ class CodeReviewExecutionTests(SimpleTestCase):
             commit_message='Fix demo',
             commit_author='Alice',
             status=CodeReviewRun.Status.RUNNING,
+        )
+
+    @mock.patch('ai_review.tasks.get_effective_model_config')
+    @mock.patch('ai_review.tasks.ClaudeCodeExecutor')
+    def test_executor_uses_selected_code_model_configuration(
+        self, executor_class, get_config
+    ):
+        get_config.return_value = SimpleNamespace(
+            api_key='test-secret',
+            base_url='https://llm.example.com/v1',
+            model_key='claude-test',
+        )
+
+        _build_claude_executor()
+
+        get_config.assert_called_once_with(SelectionCategory.CODE)
+        executor_class.assert_called_once()
+        kwargs = executor_class.call_args.kwargs
+        self.assertEqual(kwargs['model'], 'claude-test')
+        self.assertEqual(
+            kwargs['env'],
+            {
+                'ANTHROPIC_API_KEY': 'test-secret',
+                'ANTHROPIC_BASE_URL': 'https://llm.example.com/v1',
+            },
         )
 
     def test_success_prepares_workspace_checks_out_sha_and_executes_claude(self):

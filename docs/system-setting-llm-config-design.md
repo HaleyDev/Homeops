@@ -360,3 +360,13 @@ API Key 编辑框默认留空，提示“已配置，留空保持不变”，不
 | 故障转移 | 不做隐式自动切换 |
 
 这个方案保留 Insight“固定类型、固定选择”的简单性，同时利用独立模型表和可空唯一标签，让 HomeOps 在当前只有文本模型、后续增加 Embedding 的情况下保持结构简单，并确保同一会话中的下一轮消息能够使用最新配置。
+
+## 13. 独立模型选择表与代码模型（2026-12-15）
+
+当前实现以本节为准。模型用途仍只有 `text` 和 `embedding`，选择类别增加 `code`；代码模型从已启用的文本模型中独立选择，不在模型管理中新增类型。
+
+`LLMModelSelection` 使用唯一 `category` 和普通 `model` 外键分别记录文本、向量和代码选择。同一文本模型可以同时用于 `text` 与 `code`，两项选择互不影响。`LLMModel` 不再保存 `selected_for`，模型列表通过 `selection_categories` 展示当前用途。
+
+现有 selections API 保持不变，通过 `{category}` 统一处理三类选择。AI Review 每次执行时读取 `code` 对应的模型、供应商地址和解密 API Key，不再使用独立的 `AI_REVIEW_CLAUDE_MODEL`、`AI_REVIEW_CLAUDE_API_KEY`、`AI_REVIEW_CLAUDE_BASE_URL` 配置。
+
+迁移分两阶段由容器内 `makemigrations` 命令生成：先创建选择表并通过 Django ORM 搬移已有 `text`/`embedding` 选择，再删除旧 `selected_for` 字段。无新增第三方依赖或基础设施。

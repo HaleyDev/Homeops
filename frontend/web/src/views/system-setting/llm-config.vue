@@ -8,7 +8,7 @@
     </div>
 
     <NCard title="当前选择" class="mb-5">
-      <div class="grid gap-5 lg:grid-cols-2">
+      <div class="grid gap-5 lg:grid-cols-3">
         <section>
           <div class="mb-2 text-sm font-medium">文本模型</div>
           <NSelect
@@ -31,6 +31,33 @@
             <NButton
               :disabled="!textSelection?.model || selectionSaving !== null"
               @click="clearSelection('text')"
+            >
+              取消当前选择
+            </NButton>
+          </div>
+        </section>
+        <section>
+          <div class="mb-2 text-sm font-medium">代码模型</div>
+          <NSelect
+            v-model:value="selectedCodeModelId"
+            :options="selectableTextModels"
+            :loading="loading"
+            clearable
+            filterable
+            placeholder="从文本模型中选择代码模型"
+          />
+          <div class="mt-3 flex gap-2">
+            <NButton
+              type="primary"
+              :loading="selectionSaving === 'code'"
+              :disabled="!selectedCodeModelId || selectionSaving !== null"
+              @click="saveSelection('code')"
+            >
+              保存代码模型
+            </NButton>
+            <NButton
+              :disabled="!codeSelection?.model || selectionSaving !== null"
+              @click="clearSelection('code')"
             >
               取消当前选择
             </NButton>
@@ -209,7 +236,9 @@
           <NSelect
             v-model:value="modelForm.model_type"
             :options="modelTypeOptions"
-            :disabled="!!modelForm.id && !!modelForm.selected_for"
+            :disabled="
+              !!modelForm.id && modelForm.selection_categories.length > 0
+            "
           />
         </NFormItem>
         <NFormItem v-if="modelForm.model_type === 'embedding'" label="向量维度">
@@ -247,6 +276,7 @@ import type {
   LLMModelType,
   LLMProvider,
   LLMSelection,
+  LLMSelectionCategory,
 } from '#/api/system-setting';
 
 import { computed, h, onMounted, reactive, ref, watch } from 'vue';
@@ -286,8 +316,9 @@ const providers = ref<LLMProvider[]>([]);
 const models = ref<LLMModel[]>([]);
 const selections = ref<LLMSelection[]>([]);
 const selectedTextModelId = ref<null | number>(null);
+const selectedCodeModelId = ref<null | number>(null);
 const selectedEmbeddingModelId = ref<null | number>(null);
-const selectionSaving = ref<LLMModelType | null>(null);
+const selectionSaving = ref<LLMSelectionCategory | null>(null);
 
 const providerModalVisible = ref(false);
 const modelModalVisible = ref(false);
@@ -313,7 +344,7 @@ const modelForm = reactive({
   model_key: '',
   model_type: 'text' as LLMModelType,
   dimensions: null as null | number,
-  selected_for: null as LLMModelType | null,
+  selection_categories: [] as LLMSelectionCategory[],
   parametersText: '{}',
   provider: null as null | number,
 });
@@ -344,6 +375,9 @@ const providerOptions = computed(() =>
 
 const textSelection = computed(() =>
   selections.value.find((selection) => selection.category === 'text'),
+);
+const codeSelection = computed(() =>
+  selections.value.find((selection) => selection.category === 'code'),
 );
 const embeddingSelection = computed(() =>
   selections.value.find((selection) => selection.category === 'embedding'),
@@ -452,19 +486,23 @@ const modelColumns: DataTableColumns<LLMModel> = [
     render: (row) => (row.model_type === 'embedding' ? row.dimensions : '—'),
   },
   {
-    key: 'selected_for',
+    key: 'selection_categories',
     title: '当前选择',
     render: (row) =>
-      row.selected_for
-        ? h(
-            NTag,
-            { size: 'small', type: 'success' },
-            {
-              default: () =>
-                row.selected_for === 'embedding'
-                  ? '当前向量模型'
-                  : '当前文本模型',
-            },
+      row.selection_categories.length > 0
+        ? row.selection_categories.map((category) =>
+            h(
+              NTag,
+              { key: category, size: 'small', type: 'success', class: 'mr-1' },
+              {
+                default: () =>
+                  category === 'embedding'
+                    ? '当前向量模型'
+                    : category === 'code'
+                      ? '当前代码模型'
+                      : '当前文本模型',
+              },
+            ),
           )
         : '—',
   },
@@ -530,6 +568,7 @@ async function loadData() {
       getLLMSelectionsApi(),
     ]);
     selectedTextModelId.value = textSelection.value?.model?.id ?? null;
+    selectedCodeModelId.value = codeSelection.value?.model?.id ?? null;
     selectedEmbeddingModelId.value =
       embeddingSelection.value?.model?.id ?? null;
   } finally {
@@ -622,7 +661,7 @@ function openModelCreate() {
     model_key: '',
     model_type: 'text',
     dimensions: null,
-    selected_for: null,
+    selection_categories: [],
     parametersText: '{}',
     provider:
       providers.value.find((provider) => provider.is_active)?.id ?? null,
@@ -638,7 +677,7 @@ function openModelEdit(model: LLMModel) {
     model_key: model.model_key,
     model_type: model.model_type,
     dimensions: model.dimensions,
-    selected_for: model.selected_for,
+    selection_categories: [...model.selection_categories],
     parametersText: JSON.stringify(model.parameters, null, 2),
     provider: model.provider,
   });
@@ -690,13 +729,21 @@ function confirmModelDelete(model: LLMModel) {
   });
 }
 
-async function saveSelection(category: LLMModelType) {
+async function saveSelection(category: LLMSelectionCategory) {
   const modelId =
     category === 'text'
       ? selectedTextModelId.value
-      : selectedEmbeddingModelId.value;
+      : category === 'code'
+        ? selectedCodeModelId.value
+        : selectedEmbeddingModelId.value;
   if (!modelId) {
-    message.error(category === 'text' ? '请选择文本模型' : '请选择向量模型');
+    message.error(
+      category === 'text'
+        ? '请选择文本模型'
+        : category === 'code'
+          ? '请选择代码模型'
+          : '请选择向量模型',
+    );
     return;
   }
   selectionSaving.value = category;
@@ -705,7 +752,9 @@ async function saveSelection(category: LLMModelType) {
     message.success(
       category === 'text'
         ? '当前文本模型已更新，将从下一轮对话开始生效'
-        : '当前向量模型已更新，新处理文档将使用新配置',
+        : category === 'code'
+          ? '当前代码模型已更新，将从下一次 Review 开始生效'
+          : '当前向量模型已更新，新处理文档将使用新配置',
     );
     await loadData();
   } finally {
@@ -713,13 +762,15 @@ async function saveSelection(category: LLMModelType) {
   }
 }
 
-function clearSelection(category: LLMModelType) {
+function clearSelection(category: LLMSelectionCategory) {
   dialog.warning({
     title: '清除当前选择',
     content:
       category === 'text'
         ? '清除后文本对话将不可用，确认继续吗？'
-        : '清除后新上传文档将无法向量化，确认继续吗？',
+        : category === 'code'
+          ? '清除后新的 AI Review 任务将无法执行，确认继续吗？'
+          : '清除后新上传文档将无法向量化，确认继续吗？',
     positiveText: '清除',
     negativeText: '取消',
     onPositiveClick: async () => {
@@ -729,7 +780,9 @@ function clearSelection(category: LLMModelType) {
         message.success(
           category === 'text'
             ? '当前文本模型选择已清除'
-            : '当前向量模型选择已清除',
+            : category === 'code'
+              ? '当前代码模型选择已清除'
+              : '当前向量模型选择已清除',
         );
         await loadData();
       } finally {

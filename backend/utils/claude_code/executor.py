@@ -46,7 +46,6 @@ _SECURITY_INSTRUCTIONS = (
 )
 _RESULT_ERROR_CODES = {
     'error_max_turns': 'MAX_TURNS_EXCEEDED',
-    'error_max_budget_usd': 'BUDGET_EXCEEDED',
     'error_max_structured_output_retries': 'OUTPUT_SCHEMA_ERROR',
 }
 
@@ -96,17 +95,13 @@ class ClaudeCodeExecutor:
         *,
         model: str,
         env: Mapping[str, str] | None = None,
-        cli_path: str | Path | None = None,
         max_turns: int = 20,
-        max_budget_usd: float = 2.0,
         timeout_seconds: float = 600.0,
     ):
         if not isinstance(model, str) or not model.strip():
             raise ConfigurationError('A non-empty Claude Code model must be configured.')
         if max_turns <= 0:
             raise ConfigurationError('max_turns must be greater than zero.')
-        if max_budget_usd <= 0:
-            raise ConfigurationError('max_budget_usd must be greater than zero.')
         if timeout_seconds <= 0:
             raise ConfigurationError('timeout_seconds must be greater than zero.')
 
@@ -117,9 +112,7 @@ class ClaudeCodeExecutor:
             for key, value in self.env.items()
         ):
             raise ConfigurationError('Claude Code environment keys and values must be strings.')
-        self.cli_path = cli_path
         self.max_turns = max_turns
-        self.max_budget_usd = float(max_budget_usd)
         self.timeout_seconds = float(timeout_seconds)
 
     async def execute(
@@ -232,7 +225,6 @@ class ClaudeCodeExecutor:
         return ClaudeAgentOptions(
             model=self.model,
             env=dict(self.env),
-            cli_path=self.cli_path,
             cwd=workspace,
             tools=list(READ_ONLY_TOOLS),
             allowed_tools=[],
@@ -251,7 +243,6 @@ class ClaudeCodeExecutor:
             plugins=[],
             output_format={'type': 'json_schema', 'schema': schema},
             max_turns=self.max_turns,
-            max_budget_usd=self.max_budget_usd,
             include_partial_messages=False,
         )
 

@@ -65,7 +65,6 @@ class ClaudeCodeExecutorTests(SimpleTestCase):
             model='claude-test',
             env={'ANTHROPIC_API_KEY': 'test-secret'},
             max_turns=7,
-            max_budget_usd=0.5,
             timeout_seconds=5,
         )
 
@@ -130,7 +129,6 @@ class ClaudeCodeExecutorTests(SimpleTestCase):
         self.assertTrue(options.strict_mcp_config)
         self.assertEqual(options.permission_mode, 'default')
         self.assertEqual(options.max_turns, 7)
-        self.assertEqual(options.max_budget_usd, 0.5)
         self.assertEqual(options.output_format['schema'], SCHEMA)
         self.assertTrue(callable(options.can_use_tool))
         self.assertTrue(captured['prompt'].startswith('/functional_review\n'))
@@ -327,8 +325,6 @@ class ClaudeCodeExecutorTests(SimpleTestCase):
             ClaudeCodeExecutor(model='')
         with self.assertRaises(ConfigurationError):
             ClaudeCodeExecutor(model='claude-test', max_turns=0)
-        with self.assertRaises(ConfigurationError):
-            ClaudeCodeExecutor(model='claude-test', max_budget_usd=0)
 
 
 class ReadOnlyPermissionPolicyTests(SimpleTestCase):

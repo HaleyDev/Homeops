@@ -73,7 +73,7 @@ class LLMProviderSerializer(serializers.ModelSerializer):
         if (
             self.instance is not None
             and attrs.get("is_active") is False
-            and self.instance.models.filter(selected_for__isnull=False).exists()
+            and self.instance.models.filter(selections__isnull=False).exists()
         ):
             raise serializers.ValidationError(
                 {
@@ -128,6 +128,7 @@ class LLMProviderSerializer(serializers.ModelSerializer):
 
 class LLMModelSerializer(serializers.ModelSerializer):
     provider_name = serializers.CharField(source="provider.name", read_only=True)
+    selection_categories = serializers.SerializerMethodField()
 
     class Meta:
         model = LLMModel
@@ -139,13 +140,16 @@ class LLMModelSerializer(serializers.ModelSerializer):
             "display_name",
             "model_type",
             "dimensions",
-            "selected_for",
+            "selection_categories",
             "parameters",
             "is_active",
             "created_at",
             "updated_at",
         ]
-        read_only_fields = ["selected_for", "created_at", "updated_at"]
+        read_only_fields = ["created_at", "updated_at"]
+
+    def get_selection_categories(self, obj):
+        return [selection.category for selection in obj.selections.all()]
 
     def validate_parameters(self, value):
         return _validate_config(value)
@@ -169,8 +173,7 @@ class LLMModelSerializer(serializers.ModelSerializer):
             )
         if self.instance is None:
             return attrs
-        selected_for = self.instance.selected_for
-        if selected_for is None:
+        if not self.instance.selections.exists():
             return attrs
         if attrs.get("is_active") is False:
             raise serializers.ValidationError(
@@ -183,7 +186,7 @@ class LLMModelSerializer(serializers.ModelSerializer):
             )
         if (
             "model_type" in attrs
-            and attrs["model_type"] != selected_for
+            and attrs["model_type"] != self.instance.model_type
         ):
             raise serializers.ValidationError(
                 {

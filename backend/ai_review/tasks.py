@@ -8,6 +8,11 @@ from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
+from system_setting.models import SelectionCategory
+from system_setting.services import (
+    ModelConfigurationError,
+    get_effective_model_config,
+)
 from utils.claude_code import ClaudeCodeError, ClaudeCodeExecutor
 from utils.gitlab import GitLabClient, GitLabError
 
@@ -103,8 +108,8 @@ def _create_workspace(run: CodeReviewRun) -> Path:
 
 
 def _copy_review_skill(workspace: Path) -> str:
-    """将配置的受信任 Skill 复制到任务独立工作区。"""
-    skill_name = settings.AI_REVIEW_SKILL_NAME
+    """将内置的受信任 Skill 复制到任务独立工作区。"""
+    skill_name = []
     source = Path(settings.AI_REVIEW_SKILL_ROOT) / skill_name
     target = workspace / '.claude' / 'skills' / skill_name
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -120,18 +125,17 @@ def _build_gitlab_client() -> GitLabClient:
 
 
 def _build_claude_executor() -> ClaudeCodeExecutor:
-    env = {}
-    if settings.AI_REVIEW_CLAUDE_API_KEY:
-        env['ANTHROPIC_API_KEY'] = settings.AI_REVIEW_CLAUDE_API_KEY
-    if settings.AI_REVIEW_CLAUDE_BASE_URL:
-        env['ANTHROPIC_BASE_URL'] = settings.AI_REVIEW_CLAUDE_BASE_URL
+    """按当前代码模型选择创建本次评审使用的执行器。"""
+    config = get_effective_model_config(SelectionCategory.CODE)
+    env = {
+        'ANTHROPIC_API_KEY': config.api_key,
+        'ANTHROPIC_BASE_URL': config.base_url,
+    }
 
     return ClaudeCodeExecutor(
-        model=settings.AI_REVIEW_CLAUDE_MODEL,
+        model=config.model_key,
         env=env,
-        cli_path=settings.AI_REVIEW_CLAUDE_CLI_PATH,
         max_turns=settings.AI_REVIEW_CLAUDE_MAX_TURNS,
-        max_budget_usd=settings.AI_REVIEW_CLAUDE_MAX_BUDGET_USD,
         timeout_seconds=settings.AI_REVIEW_CLAUDE_TIMEOUT_SECONDS,
     )
 
@@ -193,6 +197,8 @@ def _execution_error_message(exc: Exception) -> str:
         return 'Code checkout failed.'
     if isinstance(exc, ClaudeCodeError):
         return f'Claude Code execution failed ({exc.code}).'
+    if isinstance(exc, ModelConfigurationError):
+        return 'Code model configuration is unavailable.'
     if isinstance(exc, OSError):
         return 'Review workspace preparation failed.'
     if isinstance(exc, ValueError):
