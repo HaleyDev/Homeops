@@ -16,6 +16,38 @@
     "workspace": "工作台"
   },
   "aiAssistant": "AI 助手",
+  "ciCenter": "CI 中心",
+  "aiCodeReview": "AI Code Review",
+  "aiCodeReviewPage": {
+    "description": "查看 AI Code Review 任务及其最新执行状态",
+    "listTitle": "评审任务",
+    "loadFailed": "任务列表加载失败，将在下次自动刷新时重试。",
+    "empty": "暂无 Code Review 任务",
+    "columns": {
+      "id": "任务 ID",
+      "status": "状态",
+      "errorMessage": "错误信息",
+      "createdAt": "创建时间",
+      "finishedAt": "完成时间",
+      "result": "结果"
+    },
+    "status": {
+      "pending": "等待中",
+      "running": "执行中",
+      "succeeded": "成功",
+      "failed": "失败",
+      "cancelled": "已取消"
+    },
+    "viewResult": "查看",
+    "resultTitle": "评审结果 - 任务 {id}",
+    "resultLoadFailed": "评审结果加载失败，请关闭后重试。",
+    "noResult": "暂无评审结果",
+    "summary": "评审总结",
+    "suggestions": "改进建议",
+    "findings": "问题明细",
+    "noFindings": "未发现问题",
+    "findingSuggestion": "建议"
+  },
   "skillHub": "Skill Hub",
   "systemSetting": "系统设置",
   "modelProviderConfig": "模型供应商配置",

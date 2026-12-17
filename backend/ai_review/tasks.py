@@ -8,7 +8,7 @@ from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
-from system_setting.models import SelectionCategory
+from system_setting.models import LLMProvider, SelectionCategory
 from system_setting.services import (
     ModelConfigurationError,
     get_effective_model_config,
@@ -25,7 +25,7 @@ DISPATCH_ERROR = 'Code review task dispatch failed.'
 
 @shared_task(name='ai_review.code_review.execute')
 def execute_code_review(run_id: int) -> None:
-    """检出指定提交，并执行配置好的评审 Skill。"""
+    """检出指定提交，并执行只读代码评审。"""
     run = _claim_run(run_id)
     if run is None:
         logger.info('Code review run was already claimed: run_id=%s', run_id)
@@ -33,7 +33,6 @@ def execute_code_review(run_id: int) -> None:
 
     try:
         workspace = _create_workspace(run)
-        skill_name = _copy_review_skill(workspace)
         with _build_gitlab_client() as gitlab_client:
             gitlab_client.checkout_repository(
                 project_id=run.project_id,
@@ -46,7 +45,6 @@ def execute_code_review(run_id: int) -> None:
             executor.execute(
                 run_id=run.id,
                 workspace=workspace,
-                skill_name=skill_name,
             )
         )
         output = _validate_structured_output(result.structured_output)
@@ -107,16 +105,6 @@ def _create_workspace(run: CodeReviewRun) -> Path:
     return workspace
 
 
-def _copy_review_skill(workspace: Path) -> str:
-    """将内置的受信任 Skill 复制到任务独立工作区。"""
-    skill_name = []
-    source = Path(settings.AI_REVIEW_SKILL_ROOT) / skill_name
-    target = workspace / '.claude' / 'skills' / skill_name
-    target.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copytree(source, target)
-    return skill_name
-
-
 def _build_gitlab_client() -> GitLabClient:
     return GitLabClient(
         base_url=settings.AI_REVIEW_GITLAB_BASE_URL,
@@ -127,8 +115,13 @@ def _build_gitlab_client() -> GitLabClient:
 def _build_claude_executor() -> ClaudeCodeExecutor:
     """按当前代码模型选择创建本次评审使用的执行器。"""
     config = get_effective_model_config(SelectionCategory.CODE)
+    credential_variable = (
+        'ANTHROPIC_AUTH_TOKEN'
+        if config.protocol == LLMProvider.Protocol.ANTHROPIC_COMPATIBLE
+        else 'ANTHROPIC_API_KEY'
+    )
     env = {
-        'ANTHROPIC_API_KEY': config.api_key,
+        credential_variable: config.api_key,
         'ANTHROPIC_BASE_URL': config.base_url,
     }
 
@@ -211,7 +204,6 @@ def dispatch_code_review(run_id) -> bool:
     try:
         result = execute_code_review.apply_async(
             kwargs={'run_id': run_id},
-            queue='ai-review',
         )
     except Exception as exc:
         now = timezone.now()

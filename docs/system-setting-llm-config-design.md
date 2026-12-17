@@ -370,3 +370,17 @@ API Key 编辑框默认留空，提示“已配置，留空保持不变”，不
 现有 selections API 保持不变，通过 `{category}` 统一处理三类选择。AI Review 每次执行时读取 `code` 对应的模型、供应商地址和解密 API Key，不再使用独立的 `AI_REVIEW_CLAUDE_MODEL`、`AI_REVIEW_CLAUDE_API_KEY`、`AI_REVIEW_CLAUDE_BASE_URL` 配置。
 
 迁移分两阶段由容器内 `makemigrations` 命令生成：先创建选择表并通过 Django ORM 搬移已有 `text`/`embedding` 选择，再删除旧 `selected_for` 字段。无新增第三方依赖或基础设施。
+
+## 14. Anthropic 兼容协议（2026-12-17）
+
+`LLMProvider.Protocol` 支持 `openai_compatible` 和 `anthropic_compatible`，供应商表单可以选择“OpenAI 兼容接口”或“Anthropic 兼容接口”。已有供应商默认保持 OpenAI 协议，接口字段和路径不变，仅扩展 `protocol` 的合法枚举值。
+
+协议与模型用途的约束如下：
+
+- 文本模型和向量模型只接受 OpenAI 兼容供应商；
+- 代码模型可以复用 OpenAI 或 Anthropic 兼容供应商下的已启用文本模型；
+- 选择保存和运行时配置解析都执行协议校验，前端候选列表过滤不能替代后端校验。
+
+`base_url` 始终按管理员配置原值保存和注入，不做路径拼接、裁剪或协议转换，也不通过 `extra_config` 保存另一套地址。AI Review 创建 Claude Code 执行器时，两种协议都设置 `ANTHROPIC_BASE_URL`；OpenAI 兼容协议沿用 `ANTHROPIC_API_KEY`，Anthropic 兼容协议改用 `ANTHROPIC_AUTH_TOKEN`。
+
+本次仅新增协议 choices 对应的 Django 迁移，不新增表、第三方依赖或基础设施。测试覆盖 Anthropic 供应商创建、代码模型选择、文本和向量用途拒绝，以及 AI Review 两种协议的认证环境变量。

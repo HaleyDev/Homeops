@@ -68,7 +68,7 @@ class LLMProviderSerializer(serializers.ModelSerializer):
             )
         if self.instance is None and not raw_key:
             raise serializers.ValidationError(
-                {"api_key": "An API key is required for an OpenAI-compatible provider."}
+                {"api_key": "An API key is required for an LLM provider."}
             )
         if (
             self.instance is not None

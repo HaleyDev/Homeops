@@ -1,6 +1,7 @@
 import { requestClient } from '#/api/request';
 
 export type LLMModelType = 'embedding' | 'text';
+export type LLMProviderProtocol = 'anthropic_compatible' | 'openai_compatible';
 export type LLMSelectionCategory = 'code' | LLMModelType;
 
 export interface LLMProvider {
@@ -11,7 +12,7 @@ export interface LLMProvider {
   id: number;
   is_active: boolean;
   name: string;
-  protocol: 'openai_compatible';
+  protocol: LLMProviderProtocol;
   slug: string;
   updated_at: string;
 }
@@ -23,7 +24,7 @@ export interface LLMProviderPayload {
   extra_config: Record<string, unknown>;
   is_active: boolean;
   name: string;
-  protocol: 'openai_compatible';
+  protocol: LLMProviderProtocol;
   slug: string;
 }
 

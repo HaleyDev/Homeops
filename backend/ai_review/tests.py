@@ -5,12 +5,27 @@ from unittest import mock
 
 from django.test import SimpleTestCase, override_settings
 
-from system_setting.models import SelectionCategory
+from system_setting.models import LLMProvider, SelectionCategory
 from utils.claude_code import ClaudeCodeTimeoutError
 from utils.gitlab import GitLabError
 
 from .models import CodeReviewRun
-from .tasks import _build_claude_executor, execute_code_review
+from .tasks import _build_claude_executor, dispatch_code_review, execute_code_review
+
+
+class CodeReviewDispatchTests(SimpleTestCase):
+    @mock.patch('ai_review.tasks.CodeReviewRun.objects.filter')
+    @mock.patch('ai_review.tasks.execute_code_review.apply_async')
+    def test_dispatch_uses_default_celery_queue(self, apply_async, filter_runs):
+        apply_async.return_value = SimpleNamespace(id='task-id')
+
+        self.assertTrue(dispatch_code_review(3))
+
+        apply_async.assert_called_once_with(kwargs={'run_id': 3})
+        filter_runs.assert_called_once_with(pk=3)
+        filter_runs.return_value.update.assert_called_once_with(
+            celery_task_id='task-id'
+        )
 
 
 class CodeReviewExecutionTests(SimpleTestCase):
@@ -19,15 +34,9 @@ class CodeReviewExecutionTests(SimpleTestCase):
         self.addCleanup(self.temporary_directory.cleanup)
         root = Path(self.temporary_directory.name)
         self.workspace_root = root / 'workspaces'
-        self.skill_root = root / 'skills'
-        skill_dir = self.skill_root / 'code-review'
-        skill_dir.mkdir(parents=True)
-        (skill_dir / 'SKILL.md').write_text('# Code Review\n', encoding='utf-8')
-        (skill_dir / 'output_schema.json').write_text('{}\n', encoding='utf-8')
 
         self.settings_override = override_settings(
             AI_REVIEW_WORKSPACE_ROOT=str(self.workspace_root),
-            AI_REVIEW_SKILL_ROOT=str(self.skill_root),
             AI_REVIEW_GITLAB_BASE_URL='https://gitlab.example.com',
             AI_REVIEW_GITLAB_BOT_TOKEN='test-token',
         )
@@ -46,13 +55,14 @@ class CodeReviewExecutionTests(SimpleTestCase):
 
     @mock.patch('ai_review.tasks.get_effective_model_config')
     @mock.patch('ai_review.tasks.ClaudeCodeExecutor')
-    def test_executor_uses_selected_code_model_configuration(
+    def test_executor_uses_selected_openai_code_model_configuration(
         self, executor_class, get_config
     ):
         get_config.return_value = SimpleNamespace(
             api_key='test-secret',
             base_url='https://llm.example.com/v1',
             model_key='claude-test',
+            protocol=LLMProvider.Protocol.OPENAI_COMPATIBLE,
         )
 
         _build_claude_executor()
@@ -66,6 +76,32 @@ class CodeReviewExecutionTests(SimpleTestCase):
             {
                 'ANTHROPIC_API_KEY': 'test-secret',
                 'ANTHROPIC_BASE_URL': 'https://llm.example.com/v1',
+            },
+        )
+
+    @mock.patch('ai_review.tasks.get_effective_model_config')
+    @mock.patch('ai_review.tasks.ClaudeCodeExecutor')
+    def test_executor_uses_anthropic_code_model_authentication(
+        self, executor_class, get_config
+    ):
+        get_config.return_value = SimpleNamespace(
+            api_key='test-secret',
+            base_url='https://llm.example.com/api/plan',
+            model_key='claude-test',
+            protocol=LLMProvider.Protocol.ANTHROPIC_COMPATIBLE,
+        )
+
+        _build_claude_executor()
+
+        get_config.assert_called_once_with(SelectionCategory.CODE)
+        executor_class.assert_called_once()
+        kwargs = executor_class.call_args.kwargs
+        self.assertEqual(kwargs['model'], 'claude-test')
+        self.assertEqual(
+            kwargs['env'],
+            {
+                'ANTHROPIC_AUTH_TOKEN': 'test-secret',
+                'ANTHROPIC_BASE_URL': 'https://llm.example.com/api/plan',
             },
         )
 
@@ -104,7 +140,6 @@ class CodeReviewExecutionTests(SimpleTestCase):
         executor.execute.assert_awaited_once_with(
             run_id=self.run.id,
             workspace=workspace,
-            skill_name='code-review',
         )
         mark_succeeded.assert_called_once_with(
             self.run.id,
@@ -115,9 +150,7 @@ class CodeReviewExecutionTests(SimpleTestCase):
             },
         )
         mark_failed.assert_not_called()
-        self.assertTrue(
-            (workspace / '.claude' / 'skills' / 'code-review' / 'SKILL.md').is_file()
-        )
+        self.assertFalse((workspace / '.claude').exists())
 
     def test_already_claimed_run_does_not_create_workspace(self):
         with (

@@ -27,9 +27,9 @@ DISALLOWED_TOOLS = (
 
 
 class ReadOnlyPermissionPolicy:
-    """Allow only the selected Skill and file reads inside one workspace."""
+    """Allow workspace reads and, when configured, only the selected Skill."""
 
-    def __init__(self, *, run_id: str, workspace: Path, skill_name: str):
+    def __init__(self, *, run_id: str, workspace: Path, skill_name: str | None = None):
         self.run_id = run_id
         self.workspace = workspace.resolve(strict=True)
         self.skill_name = skill_name
@@ -62,7 +62,7 @@ class ReadOnlyPermissionPolicy:
 
     def _validate_skill(self, input_data: dict[str, Any]) -> None:
         requested_skill = input_data.get('skill')
-        if requested_skill != self.skill_name:
+        if self.skill_name is None or requested_skill != self.skill_name:
             raise ValueError('Only the Skill assigned to this run may be executed.')
 
     def _resolve_optional_path(self, raw_path: Any) -> None:

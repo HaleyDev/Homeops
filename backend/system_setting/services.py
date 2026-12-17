@@ -9,6 +9,7 @@ from .models import (
     EMBEDDING_DIMENSIONS,
     LLMModel,
     LLMModelSelection,
+    LLMProvider,
     ModelType,
     SelectionCategory,
 )
@@ -60,6 +61,15 @@ def _expected_model_type(category: SelectionCategory) -> ModelType:
     return ModelType.TEXT
 
 
+def _supports_protocol(category: SelectionCategory, protocol: str) -> bool:
+    if category == SelectionCategory.CODE:
+        return protocol in {
+            LLMProvider.Protocol.OPENAI_COMPATIBLE,
+            LLMProvider.Protocol.ANTHROPIC_COMPATIBLE,
+        }
+    return protocol == LLMProvider.Protocol.OPENAI_COMPATIBLE
+
+
 def get_effective_model_config(
     model_type: SelectionCategory | ModelType | str,
 ) -> EffectiveModelConfig:
@@ -87,7 +97,7 @@ def get_effective_model_config(
         model.model_type != expected_type.value
         or not model.is_active
         or not provider.is_active
-        or provider.protocol != provider.Protocol.OPENAI_COMPATIBLE
+        or not _supports_protocol(category, provider.protocol)
         or not provider.api_key_ciphertext
     ):
         raise ModelConfigurationError(
@@ -157,6 +167,10 @@ def select_model(
                 raise SelectionError("The model dimensions configuration is invalid.")
             if not model.is_active or not model.provider.is_active:
                 raise SelectionError("An inactive model or provider cannot be selected.")
+            if not _supports_protocol(selection_category, model.provider.protocol):
+                raise SelectionError(
+                    "The provider protocol does not support the selection category."
+                )
             selection, created = LLMModelSelection.objects.select_for_update().get_or_create(
                 category=selection_category.value,
                 defaults={"model": model},

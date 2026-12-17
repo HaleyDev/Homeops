@@ -11,7 +11,7 @@ from .types import ReviewExecutionResult
 class FakeExecutionCall:
     run_id: str
     workspace: Path
-    skill_name: str
+    skill_name: str | None
 
 
 class FakeClaudeCodeExecutor:
@@ -28,7 +28,7 @@ class FakeClaudeCodeExecutor:
         *,
         run_id: Any,
         workspace: str | Path,
-        skill_name: str,
+        skill_name: str | None = None,
     ) -> ReviewExecutionResult:
         self.calls.append(
             FakeExecutionCall(

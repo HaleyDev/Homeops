@@ -143,6 +143,45 @@ class ClaudeCodeExecutorTests(SimpleTestCase):
         self.assertEqual(result.tool_summary[0].errors, 1)
 
     @mock.patch('utils.claude_code.executor.query')
+    async def test_execute_without_skill_uses_builtin_review_configuration(
+        self, query_mock
+    ):
+        captured = {}
+
+        def fake_query(*, prompt, options):
+            captured['prompt'] = prompt
+            captured['options'] = options
+
+            async def messages():
+                yield result_message(
+                    structured_output={
+                        'summary': 'Review complete.',
+                        'recommendation': 'No changes required.',
+                        'findings': [],
+                    }
+                )
+
+            return messages()
+
+        query_mock.side_effect = fake_query
+        with mock.patch('utils.claude_code.executor.logger'):
+            result = await self.executor.execute(
+                run_id='run-123',
+                workspace=self.workspace,
+            )
+
+        options = captured['options']
+        self.assertEqual(options.skills, [])
+        self.assertEqual(options.tools, ['Read', 'Grep', 'Glob'])
+        self.assertEqual(
+            options.output_format['schema']['required'],
+            ['summary', 'recommendation', 'findings'],
+        )
+        self.assertTrue(captured['prompt'].startswith('Review the code under repo/'))
+        self.assertNotIn('/functional_review', captured['prompt'])
+        self.assertEqual(result.structured_output['summary'], 'Review complete.')
+
+    @mock.patch('utils.claude_code.executor.query')
     async def test_execute_parses_json_result_when_structured_output_is_missing(self, query_mock):
         def fake_query(*, prompt, options):
             async def messages():
@@ -369,6 +408,16 @@ class ReadOnlyPermissionPolicyTests(SimpleTestCase):
             self.check('Skill', {'skill': 'other_skill'}),
             PermissionResultDeny,
         )
+
+    def test_denies_skill_when_review_has_no_assigned_skill(self):
+        policy = ReadOnlyPermissionPolicy(
+            run_id='run-123',
+            workspace=self.workspace,
+        )
+        result = asyncio.run(
+            policy.can_use_tool('Skill', {'skill': None}, None)
+        )
+        self.assertIsInstance(result, PermissionResultDeny)
 
     def test_denies_absolute_paths_and_parent_traversal(self):
         for path in ('/etc/passwd', '../outside.txt', 'repo/../../outside.txt'):

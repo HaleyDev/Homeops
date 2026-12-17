@@ -40,7 +40,7 @@
           <div class="mb-2 text-sm font-medium">代码模型</div>
           <NSelect
             v-model:value="selectedCodeModelId"
-            :options="selectableTextModels"
+            :options="selectableCodeModels"
             :loading="loading"
             clearable
             filterable
@@ -161,8 +161,11 @@
             placeholder="https://example.com/v1"
           />
         </NFormItem>
-        <NFormItem label="协议">
-          <NInput value="OpenAI 兼容接口" disabled />
+        <NFormItem label="协议" path="protocol">
+          <NSelect
+            v-model:value="providerForm.protocol"
+            :options="protocolOptions"
+          />
         </NFormItem>
         <NFormItem label="API Key">
           <NInput
@@ -275,6 +278,7 @@ import type {
   LLMModel,
   LLMModelType,
   LLMProvider,
+  LLMProviderProtocol,
   LLMSelection,
   LLMSelectionCategory,
 } from '#/api/system-setting';
@@ -333,7 +337,7 @@ const providerForm = reactive({
   id: null as null | number,
   is_active: true,
   name: '',
-  protocol: 'openai_compatible' as const,
+  protocol: 'openai_compatible' as LLMProviderProtocol,
   slug: '',
 });
 
@@ -383,15 +387,26 @@ const embeddingSelection = computed(() =>
   selections.value.find((selection) => selection.category === 'embedding'),
 );
 
+const protocolOptions = [
+  { label: 'OpenAI 兼容接口', value: 'openai_compatible' },
+  { label: 'Anthropic 兼容接口', value: 'anthropic_compatible' },
+];
+
 const modelTypeOptions = [
   { label: '文本模型', value: 'text' },
   { label: '向量模型', value: 'embedding' },
 ];
 
-function selectableModels(modelType: LLMModelType) {
+function selectableModels(
+  modelType: LLMModelType,
+  protocols: LLMProviderProtocol[],
+) {
   const activeProviderIds = new Set(
     providers.value
-      .filter((provider) => provider.is_active)
+      .filter(
+        (provider) =>
+          provider.is_active && protocols.includes(provider.protocol),
+      )
       .map((provider) => provider.id),
   );
   return models.value
@@ -407,8 +422,15 @@ function selectableModels(modelType: LLMModelType) {
     }));
 }
 
-const selectableTextModels = computed(() => selectableModels('text'));
-const selectableEmbeddingModels = computed(() => selectableModels('embedding'));
+const selectableTextModels = computed(() =>
+  selectableModels('text', ['openai_compatible']),
+);
+const selectableCodeModels = computed(() =>
+  selectableModels('text', ['anthropic_compatible', 'openai_compatible']),
+);
+const selectableEmbeddingModels = computed(() =>
+  selectableModels('embedding', ['openai_compatible']),
+);
 
 watch(
   () => modelForm.model_type,

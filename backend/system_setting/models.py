@@ -22,6 +22,7 @@ EMBEDDING_DIMENSIONS = 2048
 class LLMProvider(models.Model):
     class Protocol(models.TextChoices):
         OPENAI_COMPATIBLE = "openai_compatible", "OpenAI 兼容接口"
+        ANTHROPIC_COMPATIBLE = "anthropic_compatible", "Anthropic 兼容接口"
 
     name = models.CharField(max_length=80)
     slug = models.SlugField(max_length=50, unique=True)
