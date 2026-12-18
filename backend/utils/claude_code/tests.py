@@ -64,7 +64,6 @@ class ClaudeCodeExecutorTests(SimpleTestCase):
         self.executor = ClaudeCodeExecutor(
             model='claude-test',
             env={'ANTHROPIC_API_KEY': 'test-secret'},
-            max_turns=7,
             timeout_seconds=5,
         )
 
@@ -128,7 +127,7 @@ class ClaudeCodeExecutorTests(SimpleTestCase):
         self.assertEqual(options.mcp_servers, {})
         self.assertTrue(options.strict_mcp_config)
         self.assertEqual(options.permission_mode, 'default')
-        self.assertEqual(options.max_turns, 7)
+        self.assertIsNone(options.max_turns)
         self.assertEqual(options.output_format['schema'], SCHEMA)
         self.assertTrue(callable(options.can_use_tool))
         self.assertTrue(captured['prompt'].startswith('/functional_review\n'))
@@ -216,7 +215,7 @@ class ClaudeCodeExecutorTests(SimpleTestCase):
         def fake_query(*, prompt, options):
             async def messages():
                 yield result_message(
-                    subtype='error_max_turns',
+                    subtype='error_max_structured_output_retries',
                     is_error=True,
                     structured_output=None,
                 )
@@ -227,7 +226,7 @@ class ClaudeCodeExecutorTests(SimpleTestCase):
         with mock.patch('utils.claude_code.executor.logger'):
             with self.assertRaises(ClaudeCodeExecutionError) as raised:
                 await self.execute()
-        self.assertEqual(raised.exception.code, 'MAX_TURNS_EXCEEDED')
+        self.assertEqual(raised.exception.code, 'OUTPUT_SCHEMA_ERROR')
 
     @mock.patch('utils.claude_code.executor.query')
     async def test_sdk_error_does_not_expose_sdk_message(self, query_mock):
@@ -362,8 +361,6 @@ class ClaudeCodeExecutorTests(SimpleTestCase):
     def test_invalid_executor_configuration_is_rejected(self):
         with self.assertRaises(ConfigurationError):
             ClaudeCodeExecutor(model='')
-        with self.assertRaises(ConfigurationError):
-            ClaudeCodeExecutor(model='claude-test', max_turns=0)
 
 
 class ReadOnlyPermissionPolicyTests(SimpleTestCase):

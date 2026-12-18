@@ -61,7 +61,6 @@ _REVIEW_OUTPUT_SCHEMA = {
     'additionalProperties': False,
 }
 _RESULT_ERROR_CODES = {
-    'error_max_turns': 'MAX_TURNS_EXCEEDED',
     'error_max_structured_output_retries': 'OUTPUT_SCHEMA_ERROR',
 }
 
@@ -111,13 +110,10 @@ class ClaudeCodeExecutor:
         *,
         model: str,
         env: Mapping[str, str] | None = None,
-        max_turns: int = 20,
         timeout_seconds: float = 600.0,
     ):
         if not isinstance(model, str) or not model.strip():
             raise ConfigurationError('A non-empty Claude Code model must be configured.')
-        if max_turns <= 0:
-            raise ConfigurationError('max_turns must be greater than zero.')
         if timeout_seconds <= 0:
             raise ConfigurationError('timeout_seconds must be greater than zero.')
 
@@ -128,7 +124,6 @@ class ClaudeCodeExecutor:
             for key, value in self.env.items()
         ):
             raise ConfigurationError('Claude Code environment keys and values must be strings.')
-        self.max_turns = max_turns
         self.timeout_seconds = float(timeout_seconds)
 
     async def execute(
@@ -269,7 +264,6 @@ class ClaudeCodeExecutor:
             strict_mcp_config=True,
             plugins=[],
             output_format={'type': 'json_schema', 'schema': schema},
-            max_turns=self.max_turns,
             include_partial_messages=False,
         )
 

@@ -625,7 +625,7 @@ ReviewSkill 是 HomeOps 服务端受版本控制的 Prompt、JSON Schema、Agent
 
 - 每次 Agent Session 只加载当前 Skill 的 Prompt 和 Schema，不把全部 Skill 合并成一次大 Review；
 - `basic_syntax` 的 AI 检查不能替代正常编译、Lint 和现有 CI；项目需要确定性语法验证时仍由相应 CI Job 执行；
-- 每个 Skill 独立设置 `max_turns`、模型预算、超时和最大 Finding 数；
+- 每个 Skill 独立设置模型预算、超时和最大 Finding 数，不限制 Agent 执行轮次；
 - Skill 不读取其他 Skill 的 `gate_decision`，也不等待其他 Skill 完成；
 - 新增 Skill 必须显式注册并配置 CI Job 映射，仓库内的 `.claude/skills`、CLAUDE.md 或脚本不能注册 Skill。
 

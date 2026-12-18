@@ -71,6 +71,7 @@ class CodeReviewExecutionTests(SimpleTestCase):
         executor_class.assert_called_once()
         kwargs = executor_class.call_args.kwargs
         self.assertEqual(kwargs['model'], 'claude-test')
+        self.assertNotIn('max_turns', kwargs)
         self.assertEqual(
             kwargs['env'],
             {

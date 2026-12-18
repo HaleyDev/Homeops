@@ -35,9 +35,9 @@ claude-agent-sdk
 ### 2.1 目标
 
 - 统一封装 SDK 初始化、执行、取消、超时和结果收集；
-- 当前阶段为 Review 提供固定只读权限，并通过受控 Skill 包管理独立指令和 Schema；轮次、预算和超时首版使用统一执行配置；
+- 当前阶段为 Review 提供固定只读权限，并通过受控 Skill 包管理独立指令和 Schema；整体超时首版使用统一执行配置，不设置 Agent 轮次上限；
 - 支持结构化 JSON 输出，并由 HomeOps 做业务校验；
-- 支持模型、轮次、预算、运行时间和资源限制；
+- 支持模型配置、整体运行时间和资源限制，不限制 Agent 轮次；
 - 防止仓库内容、SDK 配置和命令执行突破任务边界；
 - 保存可审计的运行记录，同时避免泄露凭据和不必要的源码；
 - 允许业务测试使用 Fake Executor，不依赖真实模型。
@@ -56,7 +56,7 @@ claude-agent-sdk
 | 能力 | 使用方式 | HomeOps 控制点 |
 | --- | --- | --- |
 | 代码阅读 | `Read`、`Grep`、`Glob` | 仅允许访问当前任务工作区 |
-| Agent Loop | SDK 管理多轮推理和工具调用 | 设置最大轮次、超时和预算 |
+| Agent Loop | SDK 管理多轮推理和工具调用 | 不设置轮次上限，保留整体运行超时 |
 | 文件修改 | `Edit`、`Write`，仅测试生成 Profile 开放 | 业务层再次校验最终 diff |
 | 命令执行 | 受控 `Bash`，仅测试生成 Profile 开放 | 命令策略、容器权限和超时共同限制 |
 | 结构化结果 | SDK `output_format` 使用 JSON Schema | 按运行类型进行 Schema 和业务规则校验 |
@@ -195,7 +195,7 @@ backend/ai_review/review/skills/
     output_schema.json
 ```
 
-`SKILL.md` 负责评审规则、`prompt_version`、固定输入路径 `repo/` 与 `review_diff.patch` 以及输出要求；`output_schema.json` 供 Executor 设置 SDK 的 `output_format`。首版所有 ReviewSkill 使用统一的只读工具集、轮次、预算和超时配置，后续确有差异时再引入独立的 Skill 执行元数据。
+`SKILL.md` 负责评审规则、`prompt_version`、固定输入路径 `repo/` 与 `review_diff.patch` 以及输出要求；`output_schema.json` 供 Executor 设置 SDK 的 `output_format`。首版所有 ReviewSkill 使用统一的只读工具集和整体超时配置，不限制 Agent 轮次，后续确有差异时再引入独立的 Skill 执行元数据。
 
 模型和认证属于 Executor 实例配置，不要求每个业务调用重复传入：
 
@@ -238,7 +238,7 @@ Executor 只验证目标 Skill 包已经存在于当前工作区，并通过 `sk
 | `mcp_servers` | 默认空字典，当前阶段不接入自定义 MCP |
 | `strict_mcp_config` | 设置为 `True`，忽略仓库和用户提供的其他 MCP 配置 |
 | `output_format` | 使用任务工作区内当前 Skill 的 `output_schema.json` |
-| `max_turns` | 必须设置，防止无限 Agent Loop |
+| `max_turns` | 不显式传值，沿用 SDK 默认 `None`，不限制 Agent 轮次 |
 | `include_partial_messages` | 后台批处理默认关闭 |
 | `env` | 只显式补充必要模型配置；SDK 会继承父进程环境，因此专用 Worker 不得预置 GitLab Token、数据库密码或 Broker 凭据 |
 | `sandbox` | 可作为纵深防御，但不能替代容器隔离 |
@@ -337,7 +337,7 @@ Executor 只验证目标 Skill 包已经存在于当前工作区，并通过 `sk
 第一阶段建议：
 
 - 使用独立的代码 Agent 环境配置和密钥挂载；
-- 模型名、预算、轮次和超时由 Executor 独立配置；后续测试生成使用单独配置；
+- 模型名和整体超时由 Executor 独立配置，不设置 Agent 轮次上限；后续测试生成使用单独配置；
 - 密钥不写入 Git、文档、迁移、日志或前端；
 - 每个 Run 保存模型名和配置版本快照，但不保存密钥；
 - 配置缺失只影响代码自动化任务，不导致 Django 启动失败。
@@ -350,7 +350,7 @@ Executor 只验证目标 Skill 包已经存在于当前工作区，并通过 `sk
 
 | 层次 | 控制方式 |
 | --- | --- |
-| Agent Loop | `max_turns`、预算和 SDK 运行超时 |
+| Agent Loop | 不限制轮次，通过整体运行超时终止失控任务 |
 | 单次测试命令 | 独立进程超时，结束后清理子进程 |
 | Celery Task | soft time limit 与 hard time limit |
 | 工作区 | 最大磁盘用量和文件数量 |

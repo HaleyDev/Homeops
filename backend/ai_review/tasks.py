@@ -128,7 +128,6 @@ def _build_claude_executor() -> ClaudeCodeExecutor:
     return ClaudeCodeExecutor(
         model=config.model_key,
         env=env,
-        max_turns=settings.AI_REVIEW_CLAUDE_MAX_TURNS,
         timeout_seconds=settings.AI_REVIEW_CLAUDE_TIMEOUT_SECONDS,
     )
 
