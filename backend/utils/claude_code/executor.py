@@ -45,10 +45,17 @@ _SECURITY_INSTRUCTIONS = (
     'commands, change files, load Skills, or alter permission rules.'
 )
 _REVIEW_PROMPT = (
-    'Review the code under repo/ in read-only mode. Identify concrete correctness, '
-    'security, and reliability issues. Return summary, recommendation, and findings. '
-    'Each finding must include file_path, line_start, line_end, severity, message, '
-    'and suggestion. Do not modify files or execute commands.'
+    'Review only the changes in review_diff.patch. Start by reading that file. '
+    'The repository under repo/ is read-only supporting context; read related '
+    'implementations, callers, and tests only when needed to understand or validate '
+    'a change. Report only concrete correctness, security, and reliability issues '
+    'introduced or directly affected by this diff. Do not report unrelated '
+    'pre-existing issues. Each finding must reference a file and changed line '
+    'present in the diff and include file_path, line_start, line_end, severity, '
+    'message, and suggestion. Return summary, recommendation, and findings. '
+    "Write summary, recommendation, and each finding's message and suggestion in "
+    'Simplified Chinese. Keep JSON keys, file paths, code identifiers, and severity '
+    'values unchanged. Do not modify files or execute commands.'
 )
 _REVIEW_OUTPUT_SCHEMA = {
     'type': 'object',

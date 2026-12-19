@@ -121,6 +121,30 @@ class GitLabClient:
                 'The checked-out HEAD does not match the requested commit.'
             )
 
+    def get_repository_diff(
+        self,
+        repository_dir: str,
+        base_sha: str,
+        head_sha: str,
+    ) -> str:
+        self._validate_commit_sha(base_sha)
+        self._validate_commit_sha(head_sha)
+        if not repository_dir.strip():
+            raise ValueError('repository_dir must not be empty.')
+
+        return self._run_git(
+            [
+                'diff',
+                '--no-color',
+                '--no-ext-diff',
+                '--no-textconv',
+                '--find-renames',
+                base_sha,
+                head_sha,
+            ],
+            cwd=Path(repository_dir),
+        )
+
     def get_merge_request(self, project_id: int, mr_iid: int) -> dict[str, Any]:
         with self._handle_api_errors():
             project = self._get_project(project_id, lazy=True)

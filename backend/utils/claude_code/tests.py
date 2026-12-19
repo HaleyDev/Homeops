@@ -176,7 +176,20 @@ class ClaudeCodeExecutorTests(SimpleTestCase):
             options.output_format['schema']['required'],
             ['summary', 'recommendation', 'findings'],
         )
-        self.assertTrue(captured['prompt'].startswith('Review the code under repo/'))
+        self.assertTrue(
+            captured['prompt'].startswith(
+                'Review only the changes in review_diff.patch.'
+            )
+        )
+        self.assertIn(
+            'Do not report unrelated pre-existing issues.',
+            captured['prompt'],
+        )
+        self.assertIn(
+            'Write summary, recommendation, and each finding\'s message and suggestion in '
+            'Simplified Chinese.',
+            captured['prompt'],
+        )
         self.assertNotIn('/functional_review', captured['prompt'])
         self.assertEqual(result.structured_output['summary'], 'Review complete.')
 

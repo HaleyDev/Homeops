@@ -7,7 +7,7 @@ from django.test import SimpleTestCase, override_settings
 
 from system_setting.models import LLMProvider, SelectionCategory
 from utils.claude_code import ClaudeCodeTimeoutError
-from utils.gitlab import GitLabError
+from utils.gitlab import GitLabClient, GitLabError
 
 from .models import CodeReviewRun
 from .tasks import _build_claude_executor, dispatch_code_review, execute_code_review
@@ -51,6 +51,26 @@ class CodeReviewExecutionTests(SimpleTestCase):
             commit_message='Fix demo',
             commit_author='Alice',
             status=CodeReviewRun.Status.RUNNING,
+        )
+        self.base_sha = 'c' * 40
+        self.review_diff = 'diff --git a/demo.py b/demo.py\n'
+
+    def configure_gitlab_client(self, gitlab_client, review_diff=None):
+        gitlab_client.list_merge_requests.return_value = [
+            {'iid': 7, 'sha': self.run.sha}
+        ]
+        gitlab_client.get_merge_request.return_value = {
+            'iid': 7,
+            'state': 'opened',
+            'source_branch': self.run.ref,
+            'sha': self.run.sha,
+            'diff_refs': {
+                'base_sha': self.base_sha,
+                'head_sha': self.run.sha,
+            },
+        }
+        gitlab_client.get_repository_diff.return_value = (
+            self.review_diff if review_diff is None else review_diff
         )
 
     @mock.patch('ai_review.tasks.get_effective_model_config')
@@ -118,6 +138,7 @@ class CodeReviewExecutionTests(SimpleTestCase):
         )
         gitlab_client = mock.MagicMock()
         gitlab_client.__enter__.return_value = gitlab_client
+        self.configure_gitlab_client(gitlab_client)
 
         with (
             mock.patch('ai_review.tasks._claim_run', return_value=self.run),
@@ -138,6 +159,23 @@ class CodeReviewExecutionTests(SimpleTestCase):
             target_dir=str(workspace / 'repo'),
             commit_sha='a' * 40,
         )
+        gitlab_client.list_merge_requests.assert_called_once_with(
+            project_id=42,
+            source_branch='feature/demo',
+        )
+        gitlab_client.get_merge_request.assert_called_once_with(
+            project_id=42,
+            mr_iid=7,
+        )
+        gitlab_client.get_repository_diff.assert_called_once_with(
+            repository_dir=str(workspace / 'repo'),
+            base_sha=self.base_sha,
+            head_sha=self.run.sha,
+        )
+        self.assertEqual(
+            (workspace / 'review_diff.patch').read_text(encoding='utf-8'),
+            self.review_diff,
+        )
         executor.execute.assert_awaited_once_with(
             run_id=self.run.id,
             workspace=workspace,
@@ -153,6 +191,52 @@ class CodeReviewExecutionTests(SimpleTestCase):
         mark_failed.assert_not_called()
         self.assertFalse((workspace / '.claude').exists())
 
+    def test_empty_diff_marks_run_succeeded_without_calling_claude(self):
+        gitlab_client = mock.MagicMock()
+        gitlab_client.__enter__.return_value = gitlab_client
+        self.configure_gitlab_client(gitlab_client, review_diff='')
+
+        with (
+            mock.patch('ai_review.tasks._claim_run', return_value=self.run),
+            mock.patch('ai_review.tasks._build_gitlab_client', return_value=gitlab_client),
+            mock.patch('ai_review.tasks._build_claude_executor') as build_executor,
+            mock.patch('ai_review.tasks._mark_succeeded') as mark_succeeded,
+            mock.patch('ai_review.tasks.CodeReviewWorkspace.objects.create'),
+        ):
+            execute_code_review(self.run.id)
+
+        build_executor.assert_not_called()
+        mark_succeeded.assert_called_once_with(
+            self.run.id,
+            {
+                'summary': 'No changes to review.',
+                'suggestions': 'No changes are required.',
+                'findings': [],
+            },
+        )
+
+    def test_missing_merge_request_fails_before_checkout(self):
+        gitlab_client = mock.MagicMock()
+        gitlab_client.__enter__.return_value = gitlab_client
+        gitlab_client.list_merge_requests.return_value = []
+
+        with (
+            mock.patch('ai_review.tasks._claim_run', return_value=self.run),
+            mock.patch('ai_review.tasks._build_gitlab_client', return_value=gitlab_client),
+            mock.patch('ai_review.tasks._build_claude_executor') as build_executor,
+            mock.patch('ai_review.tasks._mark_failed') as mark_failed,
+            mock.patch('ai_review.tasks.CodeReviewWorkspace.objects.create'),
+            mock.patch('ai_review.tasks.logger'),
+        ):
+            execute_code_review(self.run.id)
+
+        gitlab_client.checkout_repository.assert_not_called()
+        build_executor.assert_not_called()
+        mark_failed.assert_called_once_with(
+            self.run.id,
+            'Code repository preparation failed.',
+        )
+
     def test_already_claimed_run_does_not_create_workspace(self):
         with (
             mock.patch('ai_review.tasks._claim_run', return_value=None),
@@ -165,6 +249,7 @@ class CodeReviewExecutionTests(SimpleTestCase):
     def test_checkout_failure_marks_run_failed_without_exposing_error_details(self):
         gitlab_client = mock.MagicMock()
         gitlab_client.__enter__.return_value = gitlab_client
+        self.configure_gitlab_client(gitlab_client)
         gitlab_client.checkout_repository.side_effect = GitLabError(
             'Sensitive Git command output'
         )
@@ -180,13 +265,17 @@ class CodeReviewExecutionTests(SimpleTestCase):
             execute_code_review(self.run.id)
 
         build_executor.assert_not_called()
-        mark_failed.assert_called_once_with(self.run.id, 'Code checkout failed.')
+        mark_failed.assert_called_once_with(
+            self.run.id,
+            'Code repository preparation failed.',
+        )
 
     def test_claude_failure_marks_run_failed_with_stable_error_code(self):
         executor = mock.Mock()
         executor.execute = mock.AsyncMock(side_effect=ClaudeCodeTimeoutError())
         gitlab_client = mock.MagicMock()
         gitlab_client.__enter__.return_value = gitlab_client
+        self.configure_gitlab_client(gitlab_client)
 
         with (
             mock.patch('ai_review.tasks._claim_run', return_value=self.run),
@@ -212,6 +301,7 @@ class CodeReviewExecutionTests(SimpleTestCase):
         )
         gitlab_client = mock.MagicMock()
         gitlab_client.__enter__.return_value = gitlab_client
+        self.configure_gitlab_client(gitlab_client)
 
         with (
             mock.patch('ai_review.tasks._claim_run', return_value=self.run),
@@ -228,4 +318,38 @@ class CodeReviewExecutionTests(SimpleTestCase):
         mark_failed.assert_called_once_with(
             self.run.id,
             'Review configuration or result validation failed.',
+        )
+
+
+class RepositoryDiffTests(SimpleTestCase):
+    def test_generates_diff_between_exact_commits_without_external_diff_tools(self):
+        client = GitLabClient(
+            base_url='https://gitlab.example.com',
+            token='test-token',
+        )
+        self.addCleanup(client.close)
+
+        with mock.patch.object(
+            client,
+            '_run_git',
+            return_value='diff content',
+        ) as run_git:
+            result = client.get_repository_diff(
+                repository_dir='/tmp/review-repo',
+                base_sha='c' * 40,
+                head_sha='a' * 40,
+            )
+
+        self.assertEqual(result, 'diff content')
+        run_git.assert_called_once_with(
+            [
+                'diff',
+                '--no-color',
+                '--no-ext-diff',
+                '--no-textconv',
+                '--find-renames',
+                'c' * 40,
+                'a' * 40,
+            ],
+            cwd=Path('/tmp/review-repo'),
         )

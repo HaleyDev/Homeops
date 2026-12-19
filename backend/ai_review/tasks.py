@@ -25,7 +25,7 @@ DISPATCH_ERROR = 'Code review task dispatch failed.'
 
 @shared_task(name='ai_review.code_review.execute')
 def execute_code_review(run_id: int) -> None:
-    """检出指定提交，并执行只读代码评审。"""
+    """检出指定提交，生成 MR diff，并执行只读代码评审。"""
     run = _claim_run(run_id)
     if run is None:
         logger.info('Code review run was already claimed: run_id=%s', run_id)
@@ -33,12 +33,32 @@ def execute_code_review(run_id: int) -> None:
 
     try:
         workspace = _create_workspace(run)
+        repository = workspace / 'repo'
         with _build_gitlab_client() as gitlab_client:
+            base_sha = _resolve_review_base_sha(gitlab_client, run)
             gitlab_client.checkout_repository(
                 project_id=run.project_id,
-                target_dir=str(workspace / 'repo'),
+                target_dir=str(repository),
                 commit_sha=run.sha,
             )
+            review_diff = gitlab_client.get_repository_diff(
+                repository_dir=str(repository),
+                base_sha=base_sha,
+                head_sha=run.sha,
+            )
+
+        (workspace / 'review_diff.patch').write_text(review_diff, encoding='utf-8')
+        if not review_diff.strip():
+            _mark_succeeded(
+                run.id,
+                {
+                    'summary': 'No changes to review.',
+                    'suggestions': 'No changes are required.',
+                    'findings': [],
+                },
+            )
+            logger.info('Code review execution succeeded: run_id=%s', run.id)
+            return
 
         executor = _build_claude_executor()
         result = asyncio.run(
@@ -110,6 +130,53 @@ def _build_gitlab_client() -> GitLabClient:
         base_url=settings.AI_REVIEW_GITLAB_BASE_URL,
         token=settings.AI_REVIEW_GITLAB_BOT_TOKEN,
     )
+
+
+def _resolve_review_base_sha(
+    gitlab_client: GitLabClient,
+    run: CodeReviewRun,
+) -> str:
+    candidates = gitlab_client.list_merge_requests(
+        project_id=run.project_id,
+        source_branch=run.ref,
+    )
+    matching = [
+        candidate
+        for candidate in candidates
+        if isinstance(candidate.get('sha'), str)
+        and candidate['sha'].lower() == run.sha.lower()
+    ]
+    if len(matching) != 1:
+        raise GitLabError(
+            'Expected exactly one open merge request for the review SHA.'
+        )
+
+    merge_request = gitlab_client.get_merge_request(
+        project_id=run.project_id,
+        mr_iid=matching[0]['iid'],
+    )
+    if (
+        merge_request.get('state') != 'opened'
+        or merge_request.get('source_branch') != run.ref
+        or not isinstance(merge_request.get('sha'), str)
+        or merge_request['sha'].lower() != run.sha.lower()
+    ):
+        raise GitLabError('The merge request no longer matches the review request.')
+
+    diff_refs = merge_request.get('diff_refs')
+    if not isinstance(diff_refs, dict):
+        raise GitLabError('The merge request diff refs are unavailable.')
+
+    base_sha = diff_refs.get('base_sha')
+    head_sha = diff_refs.get('head_sha')
+    if (
+        not isinstance(base_sha, str)
+        or not base_sha.strip()
+        or not isinstance(head_sha, str)
+        or head_sha.lower() != run.sha.lower()
+    ):
+        raise GitLabError('The merge request diff refs do not match the review SHA.')
+    return base_sha
 
 
 def _build_claude_executor() -> ClaudeCodeExecutor:
@@ -186,7 +253,7 @@ def _mark_failed(run_id: int, error_message: str) -> None:
 def _execution_error_message(exc: Exception) -> str:
     """返回稳定的对外错误信息，不包含凭证或内部细节。"""
     if isinstance(exc, GitLabError):
-        return 'Code checkout failed.'
+        return 'Code repository preparation failed.'
     if isinstance(exc, ClaudeCodeError):
         return f'Claude Code execution failed ({exc.code}).'
     if isinstance(exc, ModelConfigurationError):
