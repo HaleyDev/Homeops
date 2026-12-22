@@ -907,3 +907,44 @@ CI Gate 响应只包含 `run_id/status/skill_key/head_sha/gate_decision/result_u
 - [GitLab Commits API：Commit Status](https://docs.gitlab.com/api/commits/)
 - [Claude Code / Agent SDK 接入设计](./claude-code-agent-sdk-design.md)
 - [GitLab AI 单元测试生成实现设计](./gitlab-ai-unit-test-generation-design.md)
+## 20. 当前实现补充：CI 三阶段编排与独立评论回写接口
+
+### 20.1 CI 三阶段职责边界
+
+CI 流水线把 AI Code Review 拆成三个独立 Stage 编排，HomeOps 只提供对应接口，不在评审任务末尾自动回写评论：
+
+1. **Stage 1（触发分析）**：CI 携带 `Authorization: Api-Key <Key>` 调用 `POST /api/ai-review/runs/` 创建评审任务，接口入库并通过 `transaction.on_commit` 投递 `ai_review.code_review.execute` 返回 202，Celery Worker 异步执行代码检出与 AI 评审并把结果写入 `CodeReviewRun`。
+2. **Stage 2（轮询状态/结果）**：CI 调用 `GET /api/ai-review/runs/{id}/`、`GET /api/ai-review/runs/{id}/result/` 或 `GET /api/ai-review/runs/result/?id=` 轮询直到拿到终态结果。
+3. **Stage 3（回填评论）**：CI 调用 `POST /api/ai-review/runs/comment/?id=<run_id>` 传入 Run `id`；接口直接同步执行 GitLab 回写并返回回调状态，CI 据此判断本 Stage 成功（`exit 0`）或失败（非零退出码）。
+
+### 20.2 独立回写接口契约
+
+- **路径**：`POST /api/ai-review/runs/comment/?id=<run_id>`（唯一回写接口，只此一个；id 放查询参数中，与 `GET /runs/result/?id=` 一致）。
+- **鉴权**：继承 `CodeReviewRunViewSet.permission_classes = [IsAuthenticated]`，支持 `Authorization: Api-Key <Key>` 与 JWT；匿名返回 HTTP 401。
+- **请求体**：无需请求体，通过查询参数 `id` 传 Run 主键；后端从数据库读取该 Run 的 `project_id`、`ref`、`sha`、`status`、`summary`、`suggestions`、`findings`，**不新增任何数据库字段或迁移**。
+- **响应**：除未认证返回 401 外，已认证调用统一返回 HTTP 200 与统一信封，回调状态位于 `data.status`：
+  - 成功：`{"code": 0, "data": {"status": "success", "mr_iid": 7, "posted_findings": 2, "skipped_findings": 0}, "message": "OK"}`
+  - 失败：`{"code": 0, "data": {"status": "failed", "reason": "..."}, "message": "OK"}`（`reason` 为稳定英文短句，不含 Token、GitLab 原始响应体或内部堆栈）。
+  - 典型 `failed` 场景：id 非正整数、Run 不存在、Run 状态非 `SUCCEEDED`、找不到唯一目标开放 MR、GitLab API 权限不足或调用失败。
+
+### 20.3 执行链路与 MR 定位规则
+
+- 回写属于轻量外部写操作（几十秒以内、仅若干次 GitLab REST 调用），视图 `views.py` 的 `comment` 动作直接同步调用 `services.py` 的 `write_back_review_comments(run)` 返回结果，**不经过 Celery 任务中转，也不占用 Worker 队列**（因此 `tasks.py` 保持纯评审任务、零改动）。
+- 运行依赖：Web 进程需具备 `AI_REVIEW_GITLAB_BASE_URL` 与 `AI_REVIEW_GITLAB_BOT_TOKEN` 环境变量（根目录 `.env` 已配置，由 Compose 启动时注入）。
+- MR 定位规则：根据 `project_id` + `source_branch=run.ref` 查询开放 MR；优先匹配 `sha == run.sha` 的唯一开放 MR；若 MR 分支在评审后又推了新提交导致 SHA 不同，但当前该源分支只有唯一开放 MR，仍写回该 MR；找不到或候选歧义则返回 `failed`。
+- `GitLabClient`（`backend/utils/gitlab.py`）新增只读方法 `list_merge_request_notes(project_id, mr_iid)`（`merge_request.notes.list(iterator=True)` 自动分页），配合已有的 `create_merge_request_note` / `update_merge_request_note` 完成回写。
+
+### 20.4 评论形式与幂等策略（1 条总评 + N 条行内评论，零数据库改动）
+
+评论形式采用「1 条总评价 Note + N 条带行号的问题行内 Discussion」，不依赖数据库记录 note_id，而是借助 GitLab MR 评论里的隐藏 HTML 标记去重（CI 重试 Stage 3 不会刷屏）：
+
+- **总评价（Note）**：正文首行带隐藏标记 `<!-- homeops-ai-review:summary -->`，包含 `## AI Code Review`、总结正文、finding 数量统计和可选的「改进建议」段。回写前调 `list_merge_request_notes` 拉取 MR 全部评论（已实测验证 `GET /notes` 返回列表包含所有 Discussion 内的评论），忽略 `system=True` 的系统评论：
+  - 已找到该标记评论 → 调 `update_merge_request_note` 原地更新；
+  - 未找到 → 调 `create_merge_request_note` 新建。
+- **问题评论（优先行内 Discussion）**：
+  - 先调已有的 `get_merge_request(project_id, mr_iid)` 获取当前 MR 最新的 `diff_refs`（`base_sha` / `start_sha` / `head_sha`）。
+  - 当 finding 的 `line_start` 为正整数且 `file_path` 非空、`diff_refs` 齐全时，由 `_build_discussion_position` 构造 `position`（`position_type='text'`，`new_path=file_path`，`new_line=line_start`），调用 `GitLabClient.create_merge_request_discussion` 写入行内评论（底层对应 `POST /projects/:id/merge_requests/:iid/discussions`，payload 为 `{"body": ..., "position": ...}`）。
+  - 行内评论正文首行带 `<!-- homeops-ai-review:finding:<16位sha256短哈希> -->`（哈希按 `file_path` + 行号 + `message` 计算），正文为 `**#序号 [SEVERITY]** 问题描述` 与可选的建议代码块（用普通 ```` ``` ```` 围栏而非 GitLab ```` ```suggestion ```` 围栏，因为 `suggestion` 字段可能为中文说明文字，避免一键替换误改代码）。
+- **兜底降级**：当行号缺失/非正整数、文件路径缺失、`diff_refs` 不全（`_build_discussion_position` 返回 `None`），或 `create_merge_request_discussion` 抛出 `GitLabError`（如 AI 给的行号不在 MR diff 中，GitLab 返回 400），该条自动降级调用 `create_merge_request_note` 发普通评论（正文标注 `文件路径:行号`），记一条英文 WARNING 日志，不影响其余 finding 回写。
+- **统计返回**：`status: success` 时 `data` 包含 `mr_iid`、`posted_findings`（新发总数）、`inline_findings`（成功行内评论数）、`fallback_findings`（降级普通评论数）、`skipped_findings`（已存在被跳过数）。
+- 单条评论正文上限截断为 60,000 字符；任何无法恢复的异常（如权限 403、MR 详情查询失败）返回 `status: failed` 且不向外抛异常栈。

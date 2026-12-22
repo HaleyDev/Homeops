@@ -348,3 +348,10 @@ reject_merge()
 | 内部辅助 | `_handle_api_errors`、`_run_git` |
 
 这就是当前 Code Review 首版需要的 GitLab 操作类。行内 Discussion、Note 恢复查询等能力确实可能有用，但等首版主流程跑通后再补，不提前扩大范围。
+
+## 补充：MR 行内评论与评论列表查询方法
+
+为支撑 AI Review 结果回写接口（详见 `gitlab-ai-code-review-design.md` 第 20 节），`GitLabClient` 新增以下方法：
+
+- `list_merge_request_notes(project_id: int, mr_iid: int) -> list[dict[str, Any]]`：分页拉取 MR 全部评论（`merge_request.notes.list(iterator=True)`），用于回写前按隐藏标记查重（实测包含 Discussion 内评论）。
+- `create_merge_request_discussion(project_id: int, mr_iid: int, body: str, position: dict[str, Any]) -> dict[str, Any]`：创建行内评论（`merge_request.discussions.create({'body': body, 'position': position})`），`position` 需带 `position_type='text'`、`base_sha`/`start_sha`/`head_sha`（取自 MR `diff_refs`）及 `new_path`/`new_line`。调用方需处理行号不在 diff 时的 `GitLabError` 降级。

@@ -205,6 +205,35 @@ class GitLabClient:
             note.save()
             return dict(note.attributes)
 
+    def create_merge_request_discussion(
+        self,
+        project_id: int,
+        mr_iid: int,
+        body: str,
+        position: dict[str, Any],
+    ) -> dict[str, Any]:
+        """在 MR 的指定代码行创建行内评论（Discussion），position 需包含 diff_refs 的 SHA。"""
+        self._validate_note_body(body)
+        with self._handle_api_errors():
+            project = self._get_project(project_id, lazy=True)
+            merge_request = project.mergerequests.get(mr_iid, lazy=True)
+            discussion = merge_request.discussions.create(
+                {'body': body, 'position': position}
+            )
+            return dict(discussion.attributes)
+
+    def list_merge_request_notes(
+        self,
+        project_id: int,
+        mr_iid: int,
+    ) -> list[dict[str, Any]]:
+        """分页拉取 MR 的全部评论，供回写评论前查询已有标记做幂等去重。"""
+        with self._handle_api_errors():
+            project = self._get_project(project_id, lazy=True)
+            merge_request = project.mergerequests.get(mr_iid, lazy=True)
+            notes = merge_request.notes.list(iterator=True)
+            return [dict(note.attributes) for note in notes]
+
     def set_commit_status(
         self,
         project_id: int,

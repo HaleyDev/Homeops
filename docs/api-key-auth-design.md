@@ -13,7 +13,7 @@
 
 - 后端全局 DRF 认证只有 `rest_framework_simplejwt.authentication.JWTAuthentication`，默认权限为 `IsAuthenticated`（`backend/settings.py` 的 `REST_FRAMEWORK`）。
 - JWT access token 有效期 2 小时，refresh token 存于 HttpOnly Cookie，不适合 CI、脚本或第三方系统长期机器调用。
-- `ai_review` 当前 `permission_classes = [AllowAny]`，创建评审与读取评审结果均无鉴权，后续需具备收紧条件。
+- `ai_review` 的 `CodeReviewRunViewSet` 已改为 `permission_classes = [IsAuthenticated]`，创建/查询评审需 JWT 或 `Authorization: Api-Key <key>`。
 - `djangorestframework-api-key` 3.x（当前最新 3.1.0）已移除 2.x 的 `APIKeyAuthentication` 认证类，仅提供 `AbstractAPIKey` 模型基类、`KeyParser` 与 `HasAPIKey` 权限类；其内置 `APIKey` 模型不绑定 `User`，且只存哈希不存明文。
 
 ### 本期目标
@@ -29,7 +29,7 @@
 
 - 不做 Key 的 scope / 细粒度权限范围控制。
 - 不做 Key 的单向 `revoke` 吊销业务流程（继承列固定 `False` 不使用）。
-- 默认本期**不收紧 `ai_review` 现有 `AllowAny`**（避免未经确认的破坏性变更；如需收紧见第 7 节说明）。
+- `ai_review` 的 `CodeReviewRunViewSet` 已在后续变更中收紧为 `IsAuthenticated`（支持 JWT 与 API Key，见第 7 节说明）。
 - 不改动 `skill_hub` 下载与 `.well-known/skills/*` 等公开端点。
 
 ### 验收标准
@@ -167,7 +167,7 @@
 
 - 全局 `DEFAULT_AUTHENTICATION_CLASSES` 追加 `UserApiKeyAuthentication` 后，所有原本走默认 `authentication_classes` 且权限为 `IsAuthenticated` 或 `IsSuperuser` 的接口，自动支持「有效 JWT」或「绑定对应用户的有效 API Key」二选一。
 - 若 API Key 绑定的用户不是超管，仍无法访问 `IsSuperuser` 接口（如 `system_setting`），符合预期权限边界。
-- 显式声明了 `permission_classes = [AllowAny]` 的接口（`ai_review` 全部接口、`skill_hub` 下载/发现）**本期保持原样**。
+- 显式声明了 `permission_classes = [AllowAny]` 的接口（如 `skill_hub` 下载/发现）保持原样；`ai_review` 的 `CodeReviewRunViewSet` 后续已改为 `IsAuthenticated`。
 - `accounts` 的 login/refresh/logout 已显式 `authentication_classes = []`，不受全局新增认证类影响。
 
 ### 4.2 接口明细
@@ -380,9 +380,9 @@ path('auth/api-keys/<str:prefix>/renew', UserApiKeyViewSet.as_view({'post': 'ren
 4. 重启后端进程使 settings 生效（开发环境 `runserver` 会自动重载代码，但新装依赖后建议确认重载成功）。
 5. 验证：`GET /api/auth/me` 分别用 JWT 和 `Authorization: Api-Key <key>` 测试返回 200 且为对应用户。
 
-### 关于 `ai_review` 的后续收紧（独立变更，不默认包含）
+### `ai_review` 接口收紧状态（已实施）
 
-本方案落地后 API Key 已可用，但 `ai_review` 仍是 `AllowAny`。若后续确认收紧：去掉 `ai_review` 的 `AllowAny` 并采用默认 `IsAuthenticated`（前端页面 `requestClient` 自带 JWT，不受影响；CI/脚本需配置 `Authorization: Api-Key <key>`）。因属破坏性变更，需先同步 CI 调用方再执行。
+`CodeReviewRunViewSet` 已从 `AllowAny` 改为 `IsAuthenticated`（沿用全局认证链 JWT + `UserApiKeyAuthentication`）。前端页面 `requestClient` 自带 JWT 不受影响；CI/脚本需携带 `Authorization: Api-Key <key>`，匿名访问返回 401。
 
 ### 回滚
 
@@ -418,7 +418,7 @@ path('auth/api-keys/<str:prefix>/renew', UserApiKeyViewSet.as_view({'post': 'ren
 
 1. **保留 `reveal` 明文读取接口**：`GET /api/auth/api-keys/{prefix}/reveal`（JWT 登录可调，普通用户仅本人 Key、超管任意 Key）保留；列表与详情接口不返回明文。
 2. **请求头为 `Authorization: Api-Key <key>`**：沿用库 `KeyParser` 默认解析规则，不设置 `API_KEY_CUSTOM_HEADER`，不改 CORS。
-3. **本期不动 `ai_review` 的 `AllowAny`**：只交付 API Key 模型、认证类与管理接口，`ai_review` 收紧留作后续独立变更。
+3. **`ai_review` 鉴权收紧**：`CodeReviewRunViewSet` 后续已按需求改为 `IsAuthenticated`，同时支持 API Key 与 JWT。
 4. **提供续签接口且复用基类 `expiry_date`**：新增 `POST /api/auth/api-keys/{prefix}/renew` 更新过期时间（明文不变）；续签只改 `expiry_date`，不改动手动启停状态。
 5. **用 `is_active` 可逆开关替代 `revoke` 单向吊销**：模型新增 `is_active`（默认 `True`），提供 `POST /api/auth/api-keys/{prefix}/status` 启用/停用（幂等，可反复切换）；库继承的 `revoked` 列保持默认 `False` 不用于业务，也不提供 `revoke` 接口。
 6. **普通用户支持自助管理本人 Key + 个人中心页面**：管理接口权限从 `IsSuperuser` 放宽为 `IsAuthenticated`（JWT 限定）并叠加对象级本人过滤，普通用户跨用户访问 404；前端在个人中心「修改密码」Tab 正下方新增 `API Key` Tab，提供申请、列表、启停、查看明文与续签。
