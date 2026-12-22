@@ -16,6 +16,38 @@
     "workspace": "Workspace"
   },
   "aiAssistant": "AI Assistant",
+  "ciCenter": "CI Center",
+  "aiCodeReview": "AI Code Review",
+  "aiCodeReviewPage": {
+    "description": "View AI Code Review runs and their latest execution status",
+    "listTitle": "Review Runs",
+    "loadFailed": "Failed to load review runs. The next automatic refresh will retry.",
+    "empty": "No Code Review runs yet",
+    "columns": {
+      "id": "Run ID",
+      "status": "Status",
+      "errorMessage": "Error",
+      "createdAt": "Created",
+      "finishedAt": "Finished",
+      "result": "Result"
+    },
+    "status": {
+      "pending": "Pending",
+      "running": "Running",
+      "succeeded": "Succeeded",
+      "failed": "Failed",
+      "cancelled": "Cancelled"
+    },
+    "viewResult": "View",
+    "resultTitle": "Review Result - Run {id}",
+    "resultLoadFailed": "Failed to load the review result. Close and try again.",
+    "noResult": "No review result available",
+    "summary": "Summary",
+    "suggestions": "Suggestions",
+    "findings": "Findings",
+    "noFindings": "No findings",
+    "findingSuggestion": "Suggestion"
+  },
   "skillHub": "Skill Hub",
   "systemSetting": "System Settings",
   "modelProviderConfig": "Model Provider Configuration",

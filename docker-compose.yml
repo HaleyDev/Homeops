@@ -27,6 +27,7 @@ services:
     volumes:
       - ./backend:/homeops
       - ./docker/knowledge:/data/knowledge
+      - ./logs:/homeops/logs
     logging:
       driver: json-file
       options:
@@ -56,6 +57,8 @@ services:
     volumes:
       - ./backend:/homeops
       - ./docker/knowledge:/data/knowledge
+      # 日志落盘到仓库根目录 logs/（容器内 /homeops/logs/backend.log）
+      - ./logs:/homeops/logs
     logging:
       driver: json-file
       options:
@@ -93,23 +96,6 @@ services:
       - ./docker/redis/data:/data
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
-      interval: 10s
-      timeout: 5s
-      retries: 12
-    restart: unless-stopped
-
-  elasticsearch:
-    image: docker.elastic.co/elasticsearch/elasticsearch:8.18.4
-    ports:
-      - "9200:9200"
-    environment:
-      discovery.type: single-node
-      xpack.security.enabled: "false"
-      ES_JAVA_OPTS: "-Xms512m -Xmx512m"
-    volumes:
-      - ./docker/elasticsearch:/usr/share/elasticsearch/data
-    healthcheck:
-      test: ["CMD-SHELL", "curl -sf http://localhost:9200/_cluster/health || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 12

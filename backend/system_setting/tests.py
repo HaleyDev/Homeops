@@ -8,7 +8,13 @@ from django.test import TestCase
 from rest_framework.test import APIClient
 
 from .crypto import encrypt_api_key
-from .models import LLMModel, LLMProvider, ModelType
+from .models import (
+    LLMModel,
+    LLMModelSelection,
+    LLMProvider,
+    ModelType,
+    SelectionCategory,
+)
 from .services import (
     ModelConfigurationError,
     SelectionError,
@@ -40,11 +46,17 @@ class LLMConfigurationTestCase(TestCase):
         self.client = APIClient()
         self.provider = self.create_provider("primary")
 
-    def create_provider(self, slug, api_key="test-secret"):
+    def create_provider(
+        self,
+        slug,
+        api_key="test-secret",
+        protocol=LLMProvider.Protocol.OPENAI_COMPATIBLE,
+    ):
         ciphertext, version = encrypt_api_key(api_key)
         return LLMProvider.objects.create(
             name=slug,
             slug=slug,
+            protocol=protocol,
             base_url="https://llm.example.com/v1",
             api_key_ciphertext=ciphertext,
             api_key_version=version,
@@ -71,14 +83,97 @@ class LLMConfigurationTestCase(TestCase):
         select_model(ModelType.TEXT, first.id)
         select_model(ModelType.TEXT, second.id)
 
-        first.refresh_from_db()
-        second.refresh_from_db()
-        self.assertIsNone(first.selected_for)
-        self.assertEqual(second.selected_for, ModelType.TEXT)
+        selection = LLMModelSelection.objects.get(category=SelectionCategory.TEXT)
+        self.assertEqual(selection.model, second)
 
         clear_selection(ModelType.TEXT)
-        second.refresh_from_db()
-        self.assertIsNone(second.selected_for)
+        self.assertFalse(
+            LLMModelSelection.objects.filter(category=SelectionCategory.TEXT).exists()
+        )
+
+    def test_code_selection_reuses_text_models_independently(self):
+        model = self.create_model()
+        select_model(ModelType.TEXT, model.id)
+        select_model(SelectionCategory.CODE, model.id)
+
+        self.assertEqual(
+            LLMModelSelection.objects.get(category=SelectionCategory.TEXT).model,
+            model,
+        )
+        code_config = get_effective_model_config(SelectionCategory.CODE)
+        self.assertEqual(code_config.model_key, model.model_key)
+        self.assertEqual(code_config.api_key, "test-secret")
+
+        clear_selection(SelectionCategory.CODE)
+        self.assertTrue(
+            LLMModelSelection.objects.filter(category=SelectionCategory.TEXT).exists()
+        )
+        self.assertFalse(
+            LLMModelSelection.objects.filter(category=SelectionCategory.CODE).exists()
+        )
+
+    def test_code_selection_rejects_embedding_models(self):
+        embedding = self.create_model(
+            model_key="embedding",
+            model_type=ModelType.EMBEDDING,
+        )
+        with self.assertRaises(SelectionError):
+            select_model(SelectionCategory.CODE, embedding.id)
+
+    def test_anthropic_provider_can_only_be_selected_for_code(self):
+        provider = self.create_provider(
+            "anthropic",
+            protocol=LLMProvider.Protocol.ANTHROPIC_COMPATIBLE,
+        )
+        model = self.create_model(provider, "claude-code")
+
+        select_model(SelectionCategory.CODE, model.id)
+
+        config = get_effective_model_config(SelectionCategory.CODE)
+        self.assertEqual(
+            config.protocol,
+            LLMProvider.Protocol.ANTHROPIC_COMPATIBLE,
+        )
+        self.assertEqual(config.base_url, provider.base_url)
+        with self.assertRaisesMessage(
+            SelectionError,
+            "The provider protocol does not support the selection category.",
+        ):
+            select_model(ModelType.TEXT, model.id)
+
+        embedding = self.create_model(
+            provider,
+            "embedding-anthropic",
+            model_type=ModelType.EMBEDDING,
+        )
+        with self.assertRaisesMessage(
+            SelectionError,
+            "The provider protocol does not support the selection category.",
+        ):
+            select_model(ModelType.EMBEDDING, embedding.id)
+
+    def test_selection_api_supports_independent_code_category(self):
+        self.client.force_authenticate(self.admin)
+        model = self.create_model()
+
+        response = self.client.get("/api/system-setting/llm/selections/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            [item["category"] for item in response.data["data"]],
+            ["text", "embedding", "code"],
+        )
+
+        response = self.client.put(
+            "/api/system-setting/llm/selections/code/",
+            {"model_id": model.id},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["data"]["selection_categories"], ["code"])
+        self.assertEqual(
+            LLMModelSelection.objects.get(category=SelectionCategory.CODE).model,
+            model,
+        )
 
     def test_selection_rejects_type_mismatch_and_inactive_provider(self):
         model = self.create_model()
@@ -186,6 +281,33 @@ class LLMConfigurationTestCase(TestCase):
         self.assertTrue(response.data["data"]["api_key_configured"])
         self.assertNotIn("api_key_ciphertext", response.data["data"])
         self.assertNotIn("created-secret", response.content.decode())
+
+    def test_provider_create_supports_anthropic_protocol(self):
+        self.client.force_authenticate(self.admin)
+        response = self.client.post(
+            "/api/system-setting/llm/providers/",
+            {
+                "name": "anthropic",
+                "slug": "anthropic",
+                "protocol": LLMProvider.Protocol.ANTHROPIC_COMPATIBLE,
+                "base_url": "https://anthropic.example.com",
+                "api_key": "anthropic-secret",
+                "extra_config": {},
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(
+            response.data["data"]["protocol"],
+            LLMProvider.Protocol.ANTHROPIC_COMPATIBLE,
+        )
+        provider = LLMProvider.objects.get(slug="anthropic")
+        self.assertEqual(
+            provider.protocol,
+            LLMProvider.Protocol.ANTHROPIC_COMPATIBLE,
+        )
+        self.assertNotIn("anthropic-secret", response.content.decode())
 
     def test_api_key_update_retains_or_clears_without_disclosure(self):
         self.client.force_authenticate(self.admin)

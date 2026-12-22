@@ -1,0 +1,320 @@
+{
+  "project": "Homeops",
+  "description": "Homeops 一站式运维平台功能清单与开发计划",
+  "version": "1.0.0",
+  "updatedAt": "2026-12-02",
+  "statusLegend": {
+    "done": "已完成",
+    "in_progress": "进行中",
+    "todo": "未开始",
+    "blocked": "受阻"
+  },
+  "priorityLegend": {
+    "P0": "核心必须",
+    "P1": "重要增强",
+    "P2": "规划迭代"
+  },
+  "modules": [
+    {
+      "id": "accounts",
+      "name": "账户与认证",
+      "code": "backend/accounts",
+      "description": "统一接入 GitLab OIDC，提供用户身份与基础权限能力。",
+      "features": [
+        {
+          "id": "accounts-oidc",
+          "name": "GitLab OIDC 登录",
+          "status": "done",
+          "priority": "P0",
+          "subFeatures": [
+            { "name": "OIDC 授权码回调交换 Token", "status": "done" },
+            { "name": "用户信息同步与本地账户映射", "status": "done" },
+            { "name": "会话签发与前端登录态维护", "status": "done" }
+          ],
+          "plan": { "milestone": "M1 基础底座", "start": "2026-09-01", "end": "2026-09-20", "owner": "backend" }
+        },
+        {
+          "id": "accounts-rbac",
+          "name": "角色与权限管理",
+          "status": "in_progress",
+          "priority": "P1",
+          "subFeatures": [
+            { "name": "管理员/普通用户角色划分", "status": "done" },
+            { "name": "敏感配置接口权限校验", "status": "done" },
+            { "name": "细粒度功能权限点设计", "status": "todo" }
+          ],
+          "plan": { "milestone": "M4 平台增强", "start": "2026-12-10", "end": "2027-01-10", "owner": "backend" }
+        }
+      ]
+    },
+    {
+      "id": "ai-assistant",
+      "name": "AI 助手",
+      "code": "backend/ai_assistant + adk_agents",
+      "description": "基于 ADK 的智能运维助手，支持流式对话、知识库检索与工具调用。",
+      "features": [
+        {
+          "id": "assistant-chat",
+          "name": "SSE 流式对话",
+          "status": "done",
+          "priority": "P0",
+          "subFeatures": [
+            { "name": "会话与消息持久化", "status": "done" },
+            { "name": "SSE 流式输出与断线处理", "status": "done" },
+            { "name": "前端聊天窗口与 Markdown 渲染", "status": "done" }
+          ],
+          "plan": { "milestone": "M2 AI 能力", "start": "2026-09-25", "end": "2026-10-20", "owner": "backend + frontend" }
+        },
+        {
+          "id": "assistant-knowledge-tools",
+          "name": "知识库工具调用",
+          "status": "done",
+          "priority": "P0",
+          "subFeatures": [
+            { "name": "知识检索 Tool 封装", "status": "done" },
+            { "name": "检索结果引用与来源展示", "status": "done" },
+            { "name": "工具调用单元测试", "status": "done" }
+          ],
+          "plan": { "milestone": "M2 AI 能力", "start": "2026-10-10", "end": "2026-11-01", "owner": "backend" }
+        },
+        {
+          "id": "assistant-process-trace",
+          "name": "过程追踪 (Process Trace)",
+          "status": "in_progress",
+          "priority": "P1",
+          "subFeatures": [
+            { "name": "Agent 思考/工具调用事件采集", "status": "in_progress" },
+            { "name": "前端过程时间线展示", "status": "todo" },
+            { "name": "MCP 工具接入统一追踪", "status": "todo" }
+          ],
+          "plan": { "milestone": "M3 可观测性", "start": "2026-11-20", "end": "2026-12-25", "owner": "backend + frontend" }
+        },
+        {
+          "id": "assistant-skills",
+          "name": "ADK Skills 集成",
+          "status": "todo",
+          "priority": "P2",
+          "subFeatures": [
+            { "name": "Skill 动态加载到 Agent", "status": "todo" },
+            { "name": "Skill Hub 与助手联动", "status": "todo" }
+          ],
+          "plan": { "milestone": "M4 平台增强", "start": "2027-01-15", "end": "2027-02-15", "owner": "backend" }
+        }
+      ]
+    },
+    {
+      "id": "ai-review",
+      "name": "AI 代码评审",
+      "code": "backend/ai_review",
+      "description": "GitLab MR 自动代码评审与单测生成，评审结果回流 GitLab 并作为合并门禁。",
+      "features": [
+        {
+          "id": "review-gitlab-client",
+          "name": "GitLab 公共 Client",
+          "status": "done",
+          "priority": "P0",
+          "subFeatures": [
+            { "name": "基于 python-gitlab 的最小接口集封装", "status": "done" },
+            { "name": "专用 Bot 账号级 Token 管理", "status": "done" },
+            { "name": "手动测试脚本验证", "status": "done" }
+          ],
+          "plan": { "milestone": "M2 AI 能力", "start": "2026-10-25", "end": "2026-11-10", "owner": "backend" }
+        },
+        {
+          "id": "review-webhook",
+          "name": "MR Webhook 自动评审",
+          "status": "in_progress",
+          "priority": "P0",
+          "subFeatures": [
+            { "name": "Webhook 接收与 202 快速响应", "status": "done" },
+            { "name": "Celery 异步执行评审任务", "status": "in_progress" },
+            { "name": "评审评论回写 MR", "status": "todo" },
+            { "name": "Commit Status + CI 退出码合并门禁", "status": "todo" }
+          ],
+          "plan": { "milestone": "M3 可观测性", "start": "2026-11-15", "end": "2026-12-20", "owner": "backend" }
+        },
+        {
+          "id": "review-unit-test",
+          "name": "AI 单测生成",
+          "status": "todo",
+          "priority": "P1",
+          "subFeatures": [
+            { "name": "变更文件单测生成 Agent", "status": "todo" },
+            { "name": "单测回流分支策略 (Job Hook)", "status": "todo" }
+          ],
+          "plan": { "milestone": "M4 平台增强", "start": "2027-01-05", "end": "2027-02-01", "owner": "backend" }
+        }
+      ]
+    },
+    {
+      "id": "knowledge",
+      "name": "知识库",
+      "code": "backend/knowledge",
+      "description": "文档接入、分块、向量化与检索，为 AI 助手提供知识来源。",
+      "features": [
+        {
+          "id": "knowledge-ingest",
+          "name": "文档接入与处理",
+          "status": "done",
+          "priority": "P0",
+          "subFeatures": [
+            { "name": "文档上传与对象存储", "status": "done" },
+            { "name": "文本分块 (Chunking) 策略", "status": "done" },
+            { "name": "Celery 异步 Embedding 任务", "status": "done" }
+          ],
+          "plan": { "milestone": "M2 AI 能力", "start": "2026-09-25", "end": "2026-10-25", "owner": "backend" }
+        },
+        {
+          "id": "knowledge-search",
+          "name": "向量检索服务",
+          "status": "done",
+          "priority": "P0",
+          "subFeatures": [
+            { "name": "Elasticsearch 索引管理", "status": "done" },
+            { "name": "混合检索与结果分页", "status": "done" },
+            { "name": "检索服务单元测试", "status": "done" }
+          ],
+          "plan": { "milestone": "M2 AI 能力", "start": "2026-10-15", "end": "2026-11-05", "owner": "backend" }
+        },
+        {
+          "id": "knowledge-console",
+          "name": "知识库管理控制台",
+          "status": "in_progress",
+          "priority": "P1",
+          "subFeatures": [
+            { "name": "知识库/文档列表与详情页", "status": "done" },
+            { "name": "分块预览与重建索引操作", "status": "in_progress" },
+            { "name": "检索效果在线调试", "status": "todo" }
+          ],
+          "plan": { "milestone": "M3 可观测性", "start": "2026-11-25", "end": "2026-12-30", "owner": "frontend" }
+        }
+      ]
+    },
+    {
+      "id": "skill-hub",
+      "name": "技能中心",
+      "code": "backend/skill_hub",
+      "description": "Skill 的上传、归档、分发与权限管理，支撑 Agent 能力扩展。",
+      "features": [
+        {
+          "id": "skill-manage",
+          "name": "Skill 生命周期管理",
+          "status": "done",
+          "priority": "P1",
+          "subFeatures": [
+            { "name": "Skill 包上传与格式校验", "status": "done" },
+            { "name": "归档存储与版本管理", "status": "done" },
+            { "name": "权限控制与分页查询", "status": "done" }
+          ],
+          "plan": { "milestone": "M2 AI 能力", "start": "2026-10-20", "end": "2026-11-15", "owner": "backend" }
+        },
+        {
+          "id": "skill-agent",
+          "name": "Skill 运行时加载",
+          "status": "todo",
+          "priority": "P2",
+          "subFeatures": [
+            { "name": "Agent 侧 Skill 解析与挂载", "status": "todo" },
+            { "name": "skills-lock.json 依赖锁定", "status": "in_progress" }
+          ],
+          "plan": { "milestone": "M4 平台增强", "start": "2027-01-15", "end": "2027-02-20", "owner": "backend" }
+        }
+      ]
+    },
+    {
+      "id": "system-setting",
+      "name": "系统设置",
+      "code": "backend/system_setting",
+      "description": "平台级配置中心，重点为 LLM 提供商与密钥的统一管理。",
+      "features": [
+        {
+          "id": "setting-llm",
+          "name": "LLM 配置管理",
+          "status": "done",
+          "priority": "P0",
+          "subFeatures": [
+            { "name": "多 Provider 配置 (模型/Endpoint)", "status": "done" },
+            { "name": "API Key 加密存储", "status": "done" },
+            { "name": "配置校验与管理员权限", "status": "done" }
+          ],
+          "plan": { "milestone": "M1 基础底座", "start": "2026-09-15", "end": "2026-10-10", "owner": "backend" }
+        },
+        {
+          "id": "setting-audit",
+          "name": "配置变更审计",
+          "status": "todo",
+          "priority": "P2",
+          "subFeatures": [
+            { "name": "配置修改操作日志", "status": "todo" },
+            { "name": "敏感操作二次确认", "status": "todo" }
+          ],
+          "plan": { "milestone": "M4 平台增强", "start": "2027-02-01", "end": "2027-02-28", "owner": "backend" }
+        }
+      ]
+    },
+    {
+      "id": "logcenter",
+      "name": "日志中心",
+      "code": "backend/logcenter",
+      "description": "集中式日志采集与查询能力（规划中）。",
+      "features": [
+        {
+          "id": "log-collect",
+          "name": "日志采集与查询",
+          "status": "todo",
+          "priority": "P2",
+          "subFeatures": [
+            { "name": "应用日志接入 Elasticsearch", "status": "todo" },
+            { "name": "日志检索页面", "status": "todo" },
+            { "name": "AI 任务执行日志关联", "status": "todo" }
+          ],
+          "plan": { "milestone": "M5 运维闭环", "start": "2027-03-01", "end": "2027-04-01", "owner": "backend + frontend" }
+        }
+      ]
+    },
+    {
+      "id": "infra",
+      "name": "基础设施",
+      "code": "docker/ + Makefile + .gitlab-ci.yml",
+      "description": "开发环境、异步任务与 CI/CD 等工程基础设施。",
+      "features": [
+        {
+          "id": "infra-compose",
+          "name": "Docker Compose 开发环境",
+          "status": "done",
+          "priority": "P0",
+          "subFeatures": [
+            { "name": "MySQL/PostgreSQL/Redis/ES 一键启动", "status": "done" },
+            { "name": "前后端镜像构建与 Makefile 封装", "status": "done" },
+            { "name": "env 插值与 env_file 作用域规范", "status": "done" }
+          ],
+          "plan": { "milestone": "M1 基础底座", "start": "2026-09-01", "end": "2026-09-30", "owner": "devops" }
+        },
+        {
+          "id": "infra-celery",
+          "name": "Celery 异步任务体系",
+          "status": "done",
+          "priority": "P0",
+          "subFeatures": [
+            { "name": "Worker/Beat 容器化运行", "status": "done" },
+            { "name": "AI 任务异步化不占用 Web 主线程", "status": "done" },
+            { "name": "任务使用文档", "status": "done" }
+          ],
+          "plan": { "milestone": "M1 基础底座", "start": "2026-09-20", "end": "2026-10-15", "owner": "backend" }
+        },
+        {
+          "id": "infra-cicd",
+          "name": "GitLab CI/CD 流水线",
+          "status": "in_progress",
+          "priority": "P1",
+          "subFeatures": [
+            { "name": "后端测试与镜像构建 Job", "status": "done" },
+            { "name": "AI Review 合并门禁接入 CI", "status": "in_progress" },
+            { "name": "前端类型检查与构建门禁", "status": "todo" }
+          ],
+          "plan": { "milestone": "M3 可观测性", "start": "2026-11-20", "end": "2026-12-31", "owner": "devops" }
+        }
+      ]
+    }
+  ]
+}
