@@ -11,6 +11,7 @@ from .views import (
     LogoutView,
     MeView,
     RefreshView,
+    UserApiKeyViewSet,
     UserInfoView,
 )
 
@@ -23,6 +24,32 @@ urlpatterns = [
     path('auth/codes', CodesView.as_view(), name='auth-codes'),
     path('auth/me', MeView.as_view(), name='auth-me'),
     path('user/info', UserInfoView.as_view(), name='user-info'),
+    # API Key 管理（仅超管 JWT；显式动作映射，未映射方法由 ViewSet 返回 405）
+    path(
+        'auth/api-keys',
+        UserApiKeyViewSet.as_view({'get': 'list', 'post': 'create'}),
+        name='api-key-list-create',
+    ),
+    path(
+        'auth/api-keys/<str:prefix>',
+        UserApiKeyViewSet.as_view({'get': 'retrieve'}),
+        name='api-key-detail',
+    ),
+    path(
+        'auth/api-keys/<str:prefix>/reveal',
+        UserApiKeyViewSet.as_view({'get': 'reveal'}),
+        name='api-key-reveal',
+    ),
+    path(
+        'auth/api-keys/<str:prefix>/status',
+        UserApiKeyViewSet.as_view({'post': 'status'}),
+        name='api-key-status',
+    ),
+    path(
+        'auth/api-keys/<str:prefix>/renew',
+        UserApiKeyViewSet.as_view({'post': 'renew'}),
+        name='api-key-renew',
+    ),
     # GitLab OIDC 登录
     path(
         'oidc/authenticate',

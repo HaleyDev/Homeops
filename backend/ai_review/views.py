@@ -2,7 +2,7 @@ from django.db import transaction
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.generics import get_object_or_404
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from backend.api import ApiResponseMixin
@@ -13,6 +13,7 @@ from .serializers import (
     CodeReviewRunResultSerializer,
     CodeReviewRunSerializer,
 )
+from .services import write_back_review_comments
 from .tasks import dispatch_code_review
 
 
@@ -27,7 +28,7 @@ class CodeReviewRunViewSet(
 
     queryset = CodeReviewRun.objects.all()
     serializer_class = CodeReviewRunSerializer
-    permission_classes = [AllowAny]
+    permission_classes = [IsAuthenticated]
     http_method_names = ['get', 'post', 'head', 'options']
 
     def create(self, request, *args, **kwargs):
@@ -71,3 +72,22 @@ class CodeReviewRunViewSet(
         run = get_object_or_404(self.get_queryset(), pk=run_id)
         serializer = self.get_serializer(run)
         return Response(serializer.data)
+
+    @action(detail=False, methods=['post'], url_path='comment')
+    def comment(self, request, *args, **kwargs):
+        """按查询参数 id 取出评审结果同步回写到 GitLab，只返回回调状态供 CI 判断成败。"""
+        raw_id = request.query_params.get('id')
+        try:
+            run_id = int(raw_id)
+        except (TypeError, ValueError):
+            run_id = 0
+        if run_id < 1:
+            return Response(
+                {'status': 'failed', 'reason': 'Query parameter id must be a positive integer.'}
+            )
+        run = self.get_queryset().filter(pk=run_id).first()
+        if run is None:
+            return Response(
+                {'status': 'failed', 'reason': 'Review run does not exist.'}
+            )
+        return Response(write_back_review_comments(run))

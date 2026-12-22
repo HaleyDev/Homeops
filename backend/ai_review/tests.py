@@ -3,13 +3,18 @@ import tempfile
 from types import SimpleNamespace
 from unittest import mock
 
+from django.contrib.auth import get_user_model
 from django.test import SimpleTestCase, override_settings
+from rest_framework.test import APIClient, APITestCase
+from rest_framework_simplejwt.tokens import RefreshToken
 
+from accounts.api_key_services import create_user_api_key
 from system_setting.models import LLMProvider, SelectionCategory
 from utils.claude_code import ClaudeCodeTimeoutError
 from utils.gitlab import GitLabClient, GitLabError
 
 from .models import CodeReviewRun
+from .services import write_back_review_comments
 from .tasks import _build_claude_executor, dispatch_code_review, execute_code_review
 
 
@@ -206,14 +211,12 @@ class CodeReviewExecutionTests(SimpleTestCase):
             execute_code_review(self.run.id)
 
         build_executor.assert_not_called()
-        mark_succeeded.assert_called_once_with(
-            self.run.id,
-            {
-                'summary': 'No changes to review.',
-                'suggestions': 'No changes are required.',
-                'findings': [],
-            },
-        )
+        empty_output = {
+            'summary': 'No changes to review.',
+            'suggestions': 'No changes are required.',
+            'findings': [],
+        }
+        mark_succeeded.assert_called_once_with(self.run.id, empty_output)
 
     def test_missing_merge_request_fails_before_checkout(self):
         gitlab_client = mock.MagicMock()
@@ -353,3 +356,221 @@ class RepositoryDiffTests(SimpleTestCase):
             ],
             cwd=Path('/tmp/review-repo'),
         )
+
+
+class CodeReviewCommentWriteBackTests(SimpleTestCase):
+    """GitLab 评论回写服务测试（不访问数据库与真实 GitLab）。"""
+
+    def setUp(self):
+        self.run = SimpleNamespace(
+            id=11,
+            project_id=42,
+            ref='feature/demo',
+            sha='a' * 40,
+            status=CodeReviewRun.Status.SUCCEEDED,
+            summary='整体改动清晰，但存在一处空指针风险。',
+            suggestions='建议先判空再取值。',
+            findings=[
+                {
+                    'file_path': 'app/service.py',
+                    'line_start': 10,
+                    'line_end': 12,
+                    'severity': 'high',
+                    'message': 'user 可能为 None',
+                    'suggestion': 'if user is None:\n    return',
+                },
+                {
+                    'file_path': 'app/api.py',
+                    'line_start': 5,
+                    'severity': 'low',
+                    'message': '缺少类型标注',
+                },
+            ],
+        )
+
+    def _mock_gitlab_client(self, merge_requests=None, notes=None):
+        client = mock.MagicMock()
+        client.__enter__.return_value = client
+        client.list_merge_requests.return_value = (
+            merge_requests
+            if merge_requests is not None
+            else [{'iid': 7, 'sha': 'a' * 40, 'state': 'opened'}]
+        )
+        client.list_merge_request_notes.return_value = notes or []
+        client.create_merge_request_note.side_effect = lambda **kwargs: {
+            'id': 9000 + client.create_merge_request_note.call_count,
+        }
+        client.update_merge_request_note.side_effect = lambda **kwargs: {'id': kwargs['note_id']}
+        return client
+
+    def test_creates_summary_and_finding_notes(self):
+        client = self._mock_gitlab_client()
+        with mock.patch('ai_review.services._build_gitlab_client', return_value=client):
+            result = write_back_review_comments(self.run)
+
+        self.assertEqual(result['status'], 'success')
+        self.assertEqual(result['mr_iid'], 7)
+        self.assertEqual(result['posted_findings'], 2)
+        self.assertEqual(client.create_merge_request_note.call_count, 3)
+        client.update_merge_request_note.assert_not_called()
+
+        summary_body = client.create_merge_request_note.call_args_list[0].kwargs['body']
+        self.assertIn('<!-- homeops-ai-review:summary -->', summary_body)
+        self.assertIn('整体改动清晰', summary_body)
+        self.assertIn('建议先判空再取值', summary_body)
+
+        finding_body = client.create_merge_request_note.call_args_list[1].kwargs['body']
+        self.assertIn('**#1 [HIGH]** `app/service.py:10-12`', finding_body)
+        self.assertIn('user 可能为 None', finding_body)
+        self.assertIn('if user is None', finding_body)
+        self.assertIn('<!-- homeops-ai-review:finding:', finding_body)
+
+    def test_repeat_call_updates_summary_and_skips_existing_findings(self):
+        from ai_review.services import _finding_fingerprint
+
+        first_body = (
+            '<!-- homeops-ai-review:finding:'
+            + _finding_fingerprint(self.run.findings[0])
+            + ' -->\nbody'
+        )
+        client = self._mock_gitlab_client(
+            notes=[
+                {'id': 1001, 'body': '<!-- homeops-ai-review:summary -->\nold', 'system': False},
+                {'id': 2001, 'body': first_body, 'system': False},
+                {'id': 2002, 'body': 'system note', 'system': True},
+            ]
+        )
+        with mock.patch('ai_review.services._build_gitlab_client', return_value=client):
+            result = write_back_review_comments(self.run)
+
+        self.assertEqual(result['status'], 'success')
+        self.assertEqual(result['posted_findings'], 1)
+        self.assertEqual(result['skipped_findings'], 1)
+        client.update_merge_request_note.assert_called_once()
+        self.assertEqual(client.update_merge_request_note.call_args.kwargs['note_id'], 1001)
+        client.create_merge_request_note.assert_called_once()
+        self.assertIn('app/api.py', client.create_merge_request_note.call_args.kwargs['body'])
+
+    def test_skips_when_run_not_succeeded(self):
+        self.run.status = CodeReviewRun.Status.RUNNING
+        with mock.patch('ai_review.services._build_gitlab_client') as build_client:
+            result = write_back_review_comments(self.run)
+        self.assertEqual(result['status'], 'failed')
+        build_client.assert_not_called()
+
+    def test_fails_when_merge_request_missing_or_ambiguous(self):
+        for mrs in ([], [
+            {'iid': 7, 'sha': 'b' * 40, 'state': 'opened'},
+            {'iid': 8, 'sha': 'c' * 40, 'state': 'opened'},
+        ]):
+            client = self._mock_gitlab_client(merge_requests=mrs)
+            with mock.patch('ai_review.services._build_gitlab_client', return_value=client):
+                result = write_back_review_comments(self.run)
+            self.assertEqual(result['status'], 'failed')
+            client.create_merge_request_note.assert_not_called()
+
+    def test_branch_advanced_still_writes_to_single_open_mr(self):
+        client = self._mock_gitlab_client(
+            merge_requests=[{'iid': 9, 'sha': 'b' * 40, 'state': 'opened'}]
+        )
+        with mock.patch('ai_review.services._build_gitlab_client', return_value=client):
+            result = write_back_review_comments(self.run)
+        self.assertEqual(result['status'], 'success')
+        self.assertEqual(result['mr_iid'], 9)
+
+    def test_gitlab_error_returns_failed_without_raising_or_leaking_message(self):
+        client = self._mock_gitlab_client()
+        client.create_merge_request_note.side_effect = GitLabError('403 insufficient_granular_scope')
+        with (
+            mock.patch('ai_review.services._build_gitlab_client', return_value=client),
+            self.assertLogs('ai_review.services', level='WARNING') as captured,
+        ):
+            result = write_back_review_comments(self.run)
+
+        self.assertEqual(result['status'], 'failed')
+        joined = '\n'.join(captured.output)
+        self.assertIn('GitLab review comment write-back failed', joined)
+        self.assertNotIn('insufficient_granular_scope', joined)
+
+
+class CodeReviewCommentEndpointTests(APITestCase):
+    """CI 第三阶段独立回写评论接口测试（同步直调服务）。"""
+
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(
+            username='ci_writer', password='Pass12345!'
+        )
+        _, raw_key = create_user_api_key(user=self.user, name='ci-comment-key')
+        self.client.credentials(HTTP_AUTHORIZATION=f'Api-Key {raw_key}')
+        self.run = CodeReviewRun.objects.create(
+            project_id=42,
+            ref='feature/demo',
+            sha='a' * 40,
+            status=CodeReviewRun.Status.SUCCEEDED,
+            summary='ok',
+        )
+        self.url = f'/api/ai-review/runs/comment/?id={self.run.id}'
+
+    def test_requires_authentication(self):
+        response = APIClient().post(self.url)
+        self.assertEqual(response.status_code, 401)
+
+    def test_invalid_or_unknown_run_returns_failed_status(self):
+        for url in (
+            '/api/ai-review/runs/comment/',
+            '/api/ai-review/runs/comment/?id=abc',
+            '/api/ai-review/runs/comment/?id=0',
+            '/api/ai-review/runs/comment/?id=999999',
+        ):
+            with self.subTest(url=url):
+                with mock.patch(
+                    'ai_review.views.write_back_review_comments'
+                ) as write_back:
+                    response = self.client.post(url)
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.data['code'], 0)
+                self.assertEqual(response.data['data']['status'], 'failed')
+                write_back.assert_not_called()
+
+    def test_calls_write_back_directly_and_returns_callback_status(self):
+        for payload in (
+            {'status': 'success', 'mr_iid': 7, 'posted_findings': 2, 'skipped_findings': 0},
+            {'status': 'failed', 'reason': 'GitLab comment write-back failed.'},
+        ):
+            with self.subTest(payload=payload):
+                with mock.patch(
+                    'ai_review.views.write_back_review_comments',
+                    return_value=payload,
+                ) as write_back:
+                    response = self.client.post(self.url)
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.data['data'], payload)
+                write_back.assert_called_once_with(mock.ANY)
+                self.assertEqual(write_back.call_args.args[0].id, self.run.id)
+
+
+class CodeReviewRunAuthTests(APITestCase):
+    """CodeReviewRunViewSet 鉴权测试：支持 API Key 与 JWT，拒绝匿名访问。"""
+
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(
+            username='review_caller', password='Pass12345!'
+        )
+        _, self.raw_key = create_user_api_key(user=self.user, name='review-api-key')
+        self.url = '/api/ai-review/runs/'
+
+    def test_requires_authentication_and_accepts_api_key_and_jwt(self):
+        self.assertEqual(APIClient().get(self.url).status_code, 401)
+
+        invalid_client = APIClient()
+        invalid_client.credentials(HTTP_AUTHORIZATION='Api-Key invalid.key')
+        self.assertEqual(invalid_client.get(self.url).status_code, 401)
+
+        api_key_client = APIClient()
+        api_key_client.credentials(HTTP_AUTHORIZATION=f'Api-Key {self.raw_key}')
+        self.assertEqual(api_key_client.get(self.url).status_code, 200)
+
+        token = str(RefreshToken.for_user(self.user).access_token)
+        jwt_client = APIClient()
+        jwt_client.credentials(HTTP_AUTHORIZATION=f'Bearer {token}')
+        self.assertEqual(jwt_client.get(self.url).status_code, 200)

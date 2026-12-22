@@ -1,5 +1,7 @@
+from django.conf import settings
 from django.contrib.auth.models import AbstractUser
 from django.db import models
+from rest_framework_api_key.models import AbstractAPIKey
 
 
 class User(AbstractUser):
@@ -25,3 +27,37 @@ class User(AbstractUser):
 
     def __str__(self):
         return self.username
+
+
+class UserApiKey(AbstractAPIKey):
+    """绑定用户的 API Key 模型
+
+    继承 AbstractAPIKey 提供的 id、prefix、hashed_key、created、name、
+    revoked、expiry_date 字段（继承的 revoked 列固定保持默认 False，业务不使用）；
+    明文 Key 不落库，额外保存 Fernet 密文供超管 reveal，并用 is_active 作为可逆启停开关。
+    """
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='user_api_keys',
+        help_text='绑定用户，用户删除时关联 Key 一并删除',
+    )
+    key_ciphertext = models.TextField(
+        help_text='明文 Key 经 Fernet 加密后的密文',
+    )
+    is_active = models.BooleanField(
+        default=True,
+        help_text='启用开关，停用后该 Key 无法通过认证，可随时重新启用',
+    )
+
+    class Meta:
+        ordering = ['-created']
+        verbose_name = 'User API key'
+        verbose_name_plural = 'User API keys'
+        indexes = [
+            models.Index(fields=['user', 'is_active']),
+        ]
+
+    def __str__(self):
+        return self.name
