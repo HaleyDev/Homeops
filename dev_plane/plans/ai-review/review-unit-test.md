@@ -6,7 +6,7 @@
 | 所属模块 | AI Review（与 Code Review 共享 GitLab 触发、Run 状态机和发布基础） |
 | 状态 / 优先级 | 未开始 / P1 |
 | 里程碑 | M3：2026-11-15 ~ 2026-12-20 |
-| 前置条件 | [review-webhook](review-webhook.md) 的 Webhook、Celery、Run 模型已落地 |
+| 前置条件 | 评审基础链路已落地（`POST /api/ai-review/runs/` 触发、Celery 异步执行、`CodeReviewRun` 模型）；[review-webhook](review-webhook.md) 剩余鉴权与发布回写能力按后续任务补齐 |
 
 ## 关联设计文档
 

@@ -2,7 +2,7 @@
   "project": "Homeops",
   "description": "Homeops 一站式运维平台功能清单与开发计划",
   "version": "1.0.0",
-  "updatedAt": "2026-12-02",
+  "updatedAt": "2026-12-22",
   "statusLegend": {
     "done": "已完成",
     "in_progress": "进行中",
@@ -44,6 +44,20 @@
             { "name": "细粒度功能权限点设计", "status": "todo" }
           ],
           "plan": { "milestone": "M4 平台增强", "start": "2026-12-10", "end": "2027-01-10", "owner": "backend" }
+        },
+        {
+          "id": "accounts-api-key",
+          "name": "API Key 鉴权",
+          "status": "done",
+          "priority": "P1",
+          "subFeatures": [
+            { "name": "依赖接入与 UserApiKey 模型迁移", "status": "done" },
+            { "name": "明文加密落库与签发/解密服务", "status": "done" },
+            { "name": "自研认证类与 request.user 绑定", "status": "done" },
+            { "name": "Key 签发/查询/reveal/启停/续签管理接口", "status": "done" },
+            { "name": "接口与权限测试、文档收尾", "status": "done" }
+          ],
+          "plan": { "milestone": "M4 平台增强", "start": "2026-12-22", "end": "2027-01-05", "owner": "backend" }
         }
       ]
     },
@@ -122,13 +136,15 @@
         },
         {
           "id": "review-webhook",
-          "name": "MR Webhook 自动评审",
+          "name": "MR 自动代码评审（CI 触发）",
           "status": "in_progress",
           "priority": "P0",
           "subFeatures": [
-            { "name": "Webhook 接收与 202 快速响应", "status": "done" },
-            { "name": "Celery 异步执行评审任务", "status": "in_progress" },
-            { "name": "评审评论回写 MR", "status": "todo" },
+            { "name": "CI 触发与任务查询接口（POST /runs/ 202 投递、列表/状态/结果查询）", "status": "done" },
+            { "name": "Celery 异步评审执行链路（原子认领、检出与 diff、Claude Code 评审落库）", "status": "done" },
+            { "name": "触发接口鉴权加固（API Key 替换临时 AllowAny）", "status": "todo" },
+            { "name": "评审工作区持久化挂载与 Beat 定期清理", "status": "todo" },
+            { "name": "评审评论回写 MR（MR Note / 行内 Discussion）", "status": "todo" },
             { "name": "Commit Status + CI 退出码合并门禁", "status": "todo" }
           ],
           "plan": { "milestone": "M3 可观测性", "start": "2026-11-15", "end": "2026-12-20", "owner": "backend" }
@@ -143,6 +159,18 @@
             { "name": "单测回流分支策略 (Job Hook)", "status": "todo" }
           ],
           "plan": { "milestone": "M4 平台增强", "start": "2027-01-05", "end": "2027-02-01", "owner": "backend" }
+        },
+        {
+          "id": "review-frontend",
+          "name": "评审任务前端看板",
+          "status": "done",
+          "priority": "P0",
+          "subFeatures": [
+            { "name": "CI 中心路由、菜单与 API 封装", "status": "done" },
+            { "name": "5 秒轮询任务列表与状态展示", "status": "done" },
+            { "name": "评审结果弹窗与中英文案", "status": "done" }
+          ],
+          "plan": { "milestone": "M3 可观测性", "start": "2026-11-15", "end": "2026-12-20", "owner": "frontend" }
         }
       ]
     },

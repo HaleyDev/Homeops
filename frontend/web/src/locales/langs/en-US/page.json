@@ -51,5 +51,73 @@
   "skillHub": "Skill Hub",
   "systemSetting": "System Settings",
   "modelProviderConfig": "Model Provider Configuration",
-  "knowledgeBaseSetting": "Knowledge Base Settings"
+  "knowledgeBaseSetting": "Knowledge Base Settings",
+  "profileApiKey": {
+    "tab": "API Key",
+    "title": "API Key Management",
+    "description": "Manage API keys bound to your account. Pass Authorization: Api-Key <Key> in the request header to authenticate.",
+    "apply": "Create API Key",
+    "neverExpires": "Never expires",
+    "refresh": "Refresh",
+    "empty": "No API keys yet. Click \"Create API Key\" to create one.",
+    "loadFailed": "Failed to load API keys. Click Refresh to retry.",
+    "columns": {
+      "name": "Name",
+      "prefix": "Prefix",
+      "status": "Status",
+      "isActive": "Enabled",
+      "expiryDate": "Expires At",
+      "createdAt": "Created At",
+      "actions": "Actions"
+    },
+    "status": {
+      "active": "Active",
+      "disabled": "Disabled",
+      "expired": "Expired",
+      "unavailable": "Unavailable"
+    },
+    "actions": {
+      "reveal": "Reveal",
+      "renew": "Renew"
+    },
+    "messages": {
+      "enabled": "API key enabled",
+      "disabled": "API key disabled",
+      "copied": "API key copied to clipboard",
+      "copyFailed": "Copy failed. Please select and copy the key manually.",
+      "renewed": "API key renewed"
+    },
+    "create": {
+      "title": "Create API Key",
+      "nameLabel": "Name",
+      "namePlaceholder": "e.g. ci-bot, local script",
+      "nameRequired": "Please enter an API key name",
+      "nameTooLong": "Name must not exceed 50 characters",
+      "expiryLabel": "Expiration (optional)",
+      "expiryPlaceholder": "Leave empty for no expiration",
+      "expiryFuture": "Expiration must be in the future",
+      "shortcut7d": "7 days",
+      "shortcut30d": "30 days",
+      "shortcut90d": "90 days",
+      "submit": "Create",
+      "cancel": "Cancel"
+    },
+    "renew": {
+      "title": "Renew API Key",
+      "description": "Renewal only extends the expiration date and keeps the key value unchanged. A manually disabled key stays disabled after renewal.",
+      "expiryLabel": "New expiration date",
+      "expiryPlaceholder": "Select a new expiration date",
+      "expiryRequired": "Please select an expiration date",
+      "expiryFuture": "Expiration must be in the future",
+      "submit": "Renew",
+      "cancel": "Cancel"
+    },
+    "keyModal": {
+      "createdTitle": "API Key Created",
+      "revealTitle": "API Key Value",
+      "tip": "Keep this key safe. You can reveal it again later via \"Reveal\".",
+      "copy": "Copy Key",
+      "close": "Close"
+    }
+  }
 }
