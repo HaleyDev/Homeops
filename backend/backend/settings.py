@@ -239,9 +239,7 @@ AI_REVIEW_WORKSPACE_ROOT = os.environ.get(
 )
 AI_REVIEW_GITLAB_BASE_URL = os.environ.get('AI_REVIEW_GITLAB_BASE_URL', '')
 AI_REVIEW_GITLAB_BOT_TOKEN = os.environ.get('AI_REVIEW_GITLAB_BOT_TOKEN', '')
-AI_REVIEW_CLAUDE_TIMEOUT_SECONDS = float(
-    os.environ.get('AI_REVIEW_CLAUDE_TIMEOUT_SECONDS', '600')
-)
+AI_REVIEW_CLAUDE_TIMEOUT_SECONDS = 1800
 
 
 # 知识库原始文件：大文件由 Django 写入临时文件，业务层再流式校验和落盘。

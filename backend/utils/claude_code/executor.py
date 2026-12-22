@@ -46,6 +46,11 @@ _SECURITY_INSTRUCTIONS = (
 )
 _REVIEW_PROMPT = (
     'Review only the changes in review_diff.patch. Start by reading that file. '
+    'Use only relative paths inside the assigned workspace. Never use absolute '
+    'paths, parent traversal, container system paths, Python site-packages, SDK '
+    'installation directories, or any path outside review_diff.patch and repo/. '
+    'If required context is unavailable inside the workspace, continue without '
+    'it and do not attempt another path outside the workspace. '
     'The repository under repo/ is read-only supporting context; read related '
     'implementations, callers, and tests only when needed to understand or validate '
     'a change. Report only concrete correctness, security, and reliability issues '

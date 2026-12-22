@@ -186,6 +186,17 @@ class ClaudeCodeExecutorTests(SimpleTestCase):
             captured['prompt'],
         )
         self.assertIn(
+            'Never use absolute paths, parent traversal, container system paths, '
+            'Python site-packages, SDK installation directories, or any path '
+            'outside review_diff.patch and repo/.',
+            captured['prompt'],
+        )
+        self.assertIn(
+            'If required context is unavailable inside the workspace, continue without '
+            'it and do not attempt another path outside the workspace.',
+            captured['prompt'],
+        )
+        self.assertIn(
             'Write summary, recommendation, and each finding\'s message and suggestion in '
             'Simplified Chinese.',
             captured['prompt'],
