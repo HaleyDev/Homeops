@@ -3,6 +3,7 @@ django-cors-headers==4.9.0
 psycopg[binary]==3.3.9
 djangorestframework==3.18.0
 djangorestframework-simplejwt==5.5.1
+djangorestframework-api-key==3.1.0
 mozilla-django-oidc==5.0.2
 structlog==26.1.0
 django-structlog==10.1.0
@@ -14,5 +15,8 @@ python-dotenv==1.1.1
 cryptography==50.0.2
 celery[redis]==5.7.0
 httpx==0.28.1
+python-gitlab==6.5.0
+claude-agent-sdk==0.2.190
+jsonschema==4.26.0
 pgvector==0.4.2
 PyYAML==6.0.3

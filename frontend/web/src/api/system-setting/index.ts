@@ -1,6 +1,8 @@
 import { requestClient } from '#/api/request';
 
 export type LLMModelType = 'embedding' | 'text';
+export type LLMProviderProtocol = 'anthropic_compatible' | 'openai_compatible';
+export type LLMSelectionCategory = 'code' | LLMModelType;
 
 export interface LLMProvider {
   api_key_configured: boolean;
@@ -10,7 +12,7 @@ export interface LLMProvider {
   id: number;
   is_active: boolean;
   name: string;
-  protocol: 'openai_compatible';
+  protocol: LLMProviderProtocol;
   slug: string;
   updated_at: string;
 }
@@ -22,7 +24,7 @@ export interface LLMProviderPayload {
   extra_config: Record<string, unknown>;
   is_active: boolean;
   name: string;
-  protocol: 'openai_compatible';
+  protocol: LLMProviderProtocol;
   slug: string;
 }
 
@@ -37,7 +39,7 @@ export interface LLMModel {
   parameters: Record<string, unknown>;
   provider: number;
   provider_name: string;
-  selected_for: LLMModelType | null;
+  selection_categories: LLMSelectionCategory[];
   updated_at: string;
 }
 
@@ -52,7 +54,7 @@ export interface LLMModelPayload {
 }
 
 export interface LLMSelection {
-  category: LLMModelType;
+  category: LLMSelectionCategory;
   label: string;
   model: LLMModel | null;
 }
@@ -105,13 +107,16 @@ export function getLLMSelectionsApi() {
   return requestClient.get<LLMSelection[]>('/system-setting/llm/selections/');
 }
 
-export function selectLLMModelApi(category: LLMModelType, modelId: number) {
+export function selectLLMModelApi(
+  category: LLMSelectionCategory,
+  modelId: number,
+) {
   return requestClient.put<LLMModel>(
     `/system-setting/llm/selections/${category}/`,
     { model_id: modelId },
   );
 }
 
-export function clearLLMSelectionApi(category: LLMModelType) {
+export function clearLLMSelectionApi(category: LLMSelectionCategory) {
   return requestClient.delete(`/system-setting/llm/selections/${category}/`);
 }

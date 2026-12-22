@@ -16,8 +16,108 @@
     "workspace": "工作台"
   },
   "aiAssistant": "AI 助手",
+  "ciCenter": "CI 中心",
+  "aiCodeReview": "AI Code Review",
+  "aiCodeReviewPage": {
+    "description": "查看 AI Code Review 任务及其最新执行状态",
+    "listTitle": "评审任务",
+    "loadFailed": "任务列表加载失败，将在下次自动刷新时重试。",
+    "empty": "暂无 Code Review 任务",
+    "columns": {
+      "id": "任务 ID",
+      "status": "状态",
+      "errorMessage": "错误信息",
+      "createdAt": "创建时间",
+      "finishedAt": "完成时间",
+      "result": "结果"
+    },
+    "status": {
+      "pending": "等待中",
+      "running": "执行中",
+      "succeeded": "成功",
+      "failed": "失败",
+      "cancelled": "已取消"
+    },
+    "viewResult": "查看",
+    "resultTitle": "评审结果 - 任务 {id}",
+    "resultLoadFailed": "评审结果加载失败，请关闭后重试。",
+    "noResult": "暂无评审结果",
+    "summary": "评审总结",
+    "suggestions": "改进建议",
+    "findings": "问题明细",
+    "noFindings": "未发现问题",
+    "findingSuggestion": "建议"
+  },
   "skillHub": "Skill Hub",
   "systemSetting": "系统设置",
   "modelProviderConfig": "模型供应商配置",
-  "knowledgeBaseSetting": "知识库设置"
+  "knowledgeBaseSetting": "知识库设置",
+  "profileApiKey": {
+    "tab": "API Key",
+    "title": "API Key 管理",
+    "description": "管理绑定当前账号的 API Key，调用时在请求头携带 Authorization: Api-Key <Key> 即可通过鉴权。",
+    "apply": "申请 API Key",
+    "neverExpires": "永不过期",
+    "refresh": "刷新",
+    "empty": "暂无 API Key，点击右上角「申请 API Key」创建。",
+    "loadFailed": "API Key 列表加载失败，请点击刷新重试。",
+    "columns": {
+      "name": "名称",
+      "prefix": "Prefix",
+      "status": "状态",
+      "isActive": "启用开关",
+      "expiryDate": "过期时间",
+      "createdAt": "创建时间",
+      "actions": "操作"
+    },
+    "status": {
+      "active": "可用",
+      "disabled": "已停用",
+      "expired": "已过期",
+      "unavailable": "不可用"
+    },
+    "actions": {
+      "reveal": "查看密钥",
+      "renew": "续签"
+    },
+    "messages": {
+      "enabled": "API Key 已启用",
+      "disabled": "API Key 已停用",
+      "copied": "API Key 已复制到剪贴板",
+      "copyFailed": "复制失败，请手动选择文本复制",
+      "renewed": "API Key 续签成功"
+    },
+    "create": {
+      "title": "申请 API Key",
+      "nameLabel": "名称",
+      "namePlaceholder": "例如：ci-bot、本地开发脚本",
+      "nameRequired": "请输入 API Key 名称",
+      "nameTooLong": "名称不能超过 50 个字符",
+      "expiryLabel": "过期时间（可选）",
+      "expiryPlaceholder": "留空表示永不过期",
+      "expiryFuture": "过期时间必须晚于当前时间",
+      "shortcut7d": "7 天",
+      "shortcut30d": "30 天",
+      "shortcut90d": "90 天",
+      "submit": "申请",
+      "cancel": "取消"
+    },
+    "renew": {
+      "title": "续签 API Key",
+      "description": "续签只延长过期时间，不改变 Key 明文；若 Key 已被手动停用，续签后仍需手动开启。",
+      "expiryLabel": "新的过期时间",
+      "expiryPlaceholder": "请选择新的过期时间",
+      "expiryRequired": "请选择过期时间",
+      "expiryFuture": "过期时间必须晚于当前时间",
+      "submit": "确认续签",
+      "cancel": "取消"
+    },
+    "keyModal": {
+      "createdTitle": "API Key 已创建",
+      "revealTitle": "API Key 明文",
+      "tip": "请妥善保管该 Key，后续也可随时点击「查看密钥」再次查看。",
+      "copy": "复制 Key",
+      "close": "关闭"
+    }
+  }
 }

@@ -1,6 +1,6 @@
 from django.conf import settings
 from django.db import models
-from django.db.models import F, Q
+from django.db.models import Q
 
 from .validators import validate_base_url, validate_non_sensitive_config
 
@@ -10,12 +10,19 @@ class ModelType(models.TextChoices):
     EMBEDDING = "embedding", "Embedding 模型"
 
 
+class SelectionCategory(models.TextChoices):
+    TEXT = "text", "文本模型"
+    EMBEDDING = "embedding", "Embedding 模型"
+    CODE = "code", "代码模型"
+
+
 EMBEDDING_DIMENSIONS = 2048
 
 
 class LLMProvider(models.Model):
     class Protocol(models.TextChoices):
         OPENAI_COMPATIBLE = "openai_compatible", "OpenAI 兼容接口"
+        ANTHROPIC_COMPATIBLE = "anthropic_compatible", "Anthropic 兼容接口"
 
     name = models.CharField(max_length=80)
     slug = models.SlugField(max_length=50, unique=True)
@@ -69,14 +76,6 @@ class LLMModel(models.Model):
     display_name = models.CharField(max_length=100)
     model_type = models.CharField(max_length=20, choices=ModelType.choices)
     dimensions = models.PositiveIntegerField(null=True, blank=True)
-    selected_for = models.CharField(
-        max_length=20,
-        choices=ModelType.choices,
-        null=True,
-        blank=True,
-        default=None,
-        unique=True,
-    )
     parameters = models.JSONField(
         default=dict,
         blank=True,
@@ -94,11 +93,6 @@ class LLMModel(models.Model):
                 name="uniq_llm_provider_model_type",
             ),
             models.CheckConstraint(
-                condition=Q(selected_for__isnull=True)
-                | Q(selected_for=F("model_type")),
-                name="llm_model_selection_matches_type",
-            ),
-            models.CheckConstraint(
                 condition=Q(
                     model_type=ModelType.EMBEDDING,
                     dimensions=EMBEDDING_DIMENSIONS,
@@ -111,14 +105,6 @@ class LLMModel(models.Model):
         verbose_name_plural = "LLM 模型"
 
     def clean(self):
-        if self.selected_for == "":
-            self.selected_for = None
-        if self.selected_for is not None and self.selected_for != self.model_type:
-            from django.core.exceptions import ValidationError
-
-            raise ValidationError(
-                {"selected_for": "The selection category must match the model type."}
-            )
         if (
             self.model_type == ModelType.EMBEDDING
             and self.dimensions != EMBEDDING_DIMENSIONS
@@ -135,10 +121,28 @@ class LLMModel(models.Model):
                 {"dimensions": "Text models must not configure dimensions."}
             )
 
-    def save(self, *args, **kwargs):
-        if self.selected_for == "":
-            self.selected_for = None
-        super().save(*args, **kwargs)
-
     def __str__(self):
         return f"{self.provider.name} / {self.display_name}"
+
+
+class LLMModelSelection(models.Model):
+    category = models.CharField(
+        max_length=20,
+        choices=SelectionCategory.choices,
+        unique=True,
+    )
+    model = models.ForeignKey(
+        LLMModel,
+        on_delete=models.PROTECT,
+        related_name="selections",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["category"]
+        verbose_name = "LLM 模型选择"
+        verbose_name_plural = "LLM 模型选择"
+
+    def __str__(self):
+        return f"{self.get_category_display()} / {self.model.display_name}"

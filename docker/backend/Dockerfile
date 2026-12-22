@@ -12,6 +12,7 @@ RUN sed -i 's|deb.debian.org|mirrors.aliyun.com|g' /etc/apt/sources.list.d/debia
     && apt-get update \
     && apt-get install -y --no-install-recommends \
         gcc libc6-dev pkg-config \
+        git psmisc \
     && pip install --no-cache-dir \
         -i https://mirrors.aliyun.com/pypi/simple/ \
         -r requirements.txt \

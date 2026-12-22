@@ -60,12 +60,14 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     # 第三方应用
     'rest_framework',
+    'rest_framework_api_key',
     'corsheaders',
     'mozilla_django_oidc',
     'django_structlog',
     # 本项目应用
     'accounts',
     'ai_assistant',
+    'ai_review',
     'system_setting',
     'knowledge',
     'skill_hub',
@@ -150,6 +152,7 @@ AUTH_PASSWORD_VALIDATORS = [
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
         'rest_framework_simplejwt.authentication.JWTAuthentication',
+        'accounts.authentication.UserApiKeyAuthentication',
     ),
     'DEFAULT_PERMISSION_CLASSES': (
         'rest_framework.permissions.IsAuthenticated',
@@ -230,6 +233,15 @@ CELERY_BEAT_SCHEDULE = {
         'schedule': 60.0,
     },
 }
+
+
+# AI Review 在独立 Worker 中检出代码并执行只读 Claude Code 评审。
+AI_REVIEW_WORKSPACE_ROOT = os.environ.get(
+    'AI_REVIEW_WORKSPACE_ROOT', '/data/ai-review/workspaces'
+)
+AI_REVIEW_GITLAB_BASE_URL = os.environ.get('AI_REVIEW_GITLAB_BASE_URL', '')
+AI_REVIEW_GITLAB_BOT_TOKEN = os.environ.get('AI_REVIEW_GITLAB_BOT_TOKEN', '')
+AI_REVIEW_CLAUDE_TIMEOUT_SECONDS = 1800
 
 
 # 知识库原始文件：大文件由 Django 写入临时文件，业务层再流式校验和落盘。
@@ -329,6 +341,8 @@ structlog.configure(
 )
 
 _LOG_LEVEL = os.environ.get('LOG_LEVEL', 'INFO')
+_LOG_FILE = os.environ.get('LOG_FILE', str(BASE_DIR / 'logs' / 'backend.log'))
+_LOG_HANDLERS = ['console']
 
 LOGGING = {
     'version': 1,
@@ -339,6 +353,12 @@ LOGGING = {
             'processor': _LOG_RENDERER,
             'foreign_pre_chain': _STRUCTLOG_FOREIGN_PRE_CHAIN,
         },
+        # 落盘专用：无论 DEBUG 与否都输出 JSON 结构化日志
+        'structlog_json': {
+            '()': structlog.stdlib.ProcessorFormatter,
+            'processor': structlog.processors.JSONRenderer(),
+            'foreign_pre_chain': _STRUCTLOG_FOREIGN_PRE_CHAIN,
+        },
     },
     'handlers': {
         'console': {
@@ -347,24 +367,36 @@ LOGGING = {
         },
     },
     'root': {
-        'handlers': ['console'],
+        'handlers': _LOG_HANDLERS,
         'level': _LOG_LEVEL,
     },
     'loggers': {
         'django': {
-            'handlers': ['console'],
+            'handlers': _LOG_HANDLERS,
             'level': _LOG_LEVEL,
             'propagate': False,
         },
         'django_structlog': {
-            'handlers': ['console'],
+            'handlers': _LOG_HANDLERS,
             'level': 'INFO',
             'propagate': False,
         },
         'accounts': {
-            'handlers': ['console'],
+            'handlers': _LOG_HANDLERS,
             'level': _LOG_LEVEL,
             'propagate': False,
         },
     },
 }
+
+if _LOG_FILE:
+    os.makedirs(os.path.dirname(_LOG_FILE) or '.', exist_ok=True)
+    LOGGING['handlers']['file'] = {
+        'class': 'logging.handlers.RotatingFileHandler',
+        'filename': _LOG_FILE,
+        'maxBytes': 10 * 1024 * 1024,
+        'backupCount': 5,
+        'encoding': 'utf-8',
+        'formatter': 'structlog_json',
+    }
+    _LOG_HANDLERS.append('file')
