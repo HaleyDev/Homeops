@@ -10,7 +10,7 @@
 
 ## 关联设计文档
 
-- AI 评审门禁契约：[GitLab AI Code Review 设计](../../../docs/ai-review/gitlab-ai-code-review-design.md)（第 5、11、12 节）
+- AI 评审门禁契约：[GitLab AI Code Review 设计](obsidian://open?vault=notes&file=homeops/ai-review/gitlab-ai-code-review-design)（第 5、11、12 节）
 - 实施协同：[review-webhook 计划](../ai-review/review-webhook.md)
 
 ## 现在要做什么

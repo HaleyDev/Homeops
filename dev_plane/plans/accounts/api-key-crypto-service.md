@@ -11,8 +11,8 @@
 
 ## 关联设计文档
 
-- [API Key 鉴权设计](../../../docs/api-key-auth-design.md)：第 2 节（现有实现与依赖边界）、第 5.2 节（加密封装与业务服务）、第 5.7 节（日志规范）、第 8 节（安全与一致性）。
-- [系统设置与 LLM 配置设计](../../../docs/system-setting-llm-config-design.md)：`SYSTEM_SETTING_ENCRYPTION_KEY` 与 Fernet 加解密来源。
+- [API Key 鉴权设计](obsidian://open?vault=notes&file=homeops/accounts-auth/api-key-auth-design)：第 2 节（现有实现与依赖边界）、第 5.2 节（加密封装与业务服务）、第 5.7 节（日志规范）、第 8 节（安全与一致性）。
+- [系统设置与 LLM 配置设计](obsidian://open?vault=notes&file=homeops/system-setting/system-setting-llm-config-design)：`SYSTEM_SETTING_ENCRYPTION_KEY` 与 Fernet 加解密来源。
 
 ## 现在要做什么
 

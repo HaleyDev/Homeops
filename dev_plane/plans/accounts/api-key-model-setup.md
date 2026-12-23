@@ -11,7 +11,7 @@
 
 ## 关联设计文档
 
-- [API Key 鉴权设计](../../../docs/api-key-auth-design.md)：第 3 节（表字段、索引）、第 5.1 节（Model 与迁移）、第 5.8 节（配置）、第 6 节（依赖与 Django 6.1 兼容性说明）。
+- [API Key 鉴权设计](obsidian://open?vault=notes&file=homeops/accounts-auth/api-key-auth-design)：第 3 节（表字段、索引）、第 5.1 节（Model 与迁移）、第 5.8 节（配置）、第 6 节（依赖与 Django 6.1 兼容性说明）。
 
 ## 现在要做什么
 

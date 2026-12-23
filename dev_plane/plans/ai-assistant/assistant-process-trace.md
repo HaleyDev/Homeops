@@ -10,9 +10,9 @@
 
 ## 关联设计文档
 
-- 主契约：[AI 助手过程追踪设计](../../../docs/ai-assistant-process-trace-design.md)
-- 工具接入：[ADK MCP 集成设计](../../../docs/adk-mcp-integration-design.md)
-- 现状对齐：[ADK SSE 对话现状](../../../docs/adk-sse-chat-current-state.md)
+- 主契约：[AI 助手过程追踪设计](obsidian://open?vault=notes&file=homeops/ai-assistant/ai-assistant-process-trace-design)
+- 工具接入：[ADK MCP 集成设计](obsidian://open?vault=notes&file=homeops/ai-assistant/adk-mcp-integration-design)
+- 现状对齐：[ADK SSE 对话现状](obsidian://open?vault=notes&file=homeops/ai-assistant/adk-sse-chat-current-state)
 
 ## 现在要做什么
 

@@ -10,9 +10,9 @@
 
 ## 关联设计文档
 
-- 主契约：[GitLab AI Unit Test Generation 设计](../../../docs/ai-review/gitlab-ai-unit-test-generation-design.md)
-- Agent 执行：[Claude Code Agent SDK 设计](../../../docs/ai-review/claude-code-agent-sdk-design.md)
-- 共享触发与 Run 模型：[GitLab AI Code Review 设计](../../../docs/ai-review/gitlab-ai-code-review-design.md)
+- 主契约：[GitLab AI Unit Test Generation 设计](obsidian://open?vault=notes&file=homeops/ai-review/gitlab-ai-unit-test-generation-design)
+- Agent 执行：[Claude Code Agent SDK 设计](obsidian://open?vault=notes&file=homeops/ai-review/claude-code-agent-sdk-design)
+- 共享触发与 Run 模型：[GitLab AI Code Review 设计](obsidian://open?vault=notes&file=homeops/ai-review/gitlab-ai-code-review-design)
 
 ## 现在要做什么
 

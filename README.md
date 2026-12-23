@@ -58,7 +58,9 @@ make dev-down
 backend/    Django 后端与各业务模块
 frontend/   Vben Admin 前端项目
 docker/     Dockerfile 与服务数据目录
-docs/       功能设计与使用文档
+dev_plane/  迭代计划看板与子任务拆解（plans 通过链接关联设计文档）
 ```
 
-更详细的设计与使用说明见 [docs](docs/) 目录。
+## 设计文档
+
+设计文档、技术方案与工程规范统一维护在 Obsidian vault `notes` 的 `homeops/` 目录（本机路径 `/Users/hongweihuang/Project/note/Note-repository/homeops`，总索引见其中 `README.md`），代码仓库内不再保留 `docs/` 目录。AI Agent 的文档读写、Obsidian MCP 用法及开发规范详见 [AGENTS.md](AGENTS.md)。

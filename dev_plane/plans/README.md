@@ -4,7 +4,7 @@
 | --- | --- |
 | 项目名 | HomeOps |
 | 文档类型 | 可执行开发计划 |
-| 维护约定 | 一个「模块 / 大 Feature」一个文件夹；一个「子 Feature」一份文档；只维护当前待办，历史已交付能力以代码和 docs 设计稿为准 |
+| 维护约定 | 一个「模块 / 大 Feature」一个文件夹；一个「子 Feature」一份文档；只维护当前待办，历史已交付能力以代码和 Obsidian 设计稿（vault `notes` 的 `homeops/` 目录）为准 |
 
 ## 目录结构
 
@@ -24,7 +24,7 @@ dev_plane/
 1. **现在要做什么**：当前要落地的范围，以及明确不做什么。
 2. **需要做哪些东西**：接口、表、服务、前端页面、配置等具体拆解。
 3. **交付内容**：可验收的交付物与验收标准。
-4. **关联文档**：通过相对链接引用 `docs/` 中的方案设计，设计契约以 docs 为准，计划只负责拆解执行。
+4. **关联文档**：通过 Obsidian 链接（`obsidian://open?vault=notes&file=...`）引用 Obsidian vault `notes` 中 `homeops/` 目录下的方案设计，设计契约以 Obsidian 文档为准，计划只负责拆解执行。
 
 状态与优先级与 [overview/features.json](../overview/features.json) 保持一致；Feature 完成后，在本文档标注完成并归档要点，不重复抄写设计全文。
 

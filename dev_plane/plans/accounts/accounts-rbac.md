@@ -10,8 +10,8 @@
 
 ## 关联设计文档
 
-- [GitLab OIDC 接入计划](../../../docs/gitlab-oidc-plan.md)：现有用户身份来源与认证边界。
-- [系统设置与 LLM 配置设计](../../../docs/system-setting-llm-config-design.md)：现有 `IsSuperuser` 管理接口的权限约束参考。
+- [GitLab OIDC 接入计划](obsidian://open?vault=notes&file=homeops/accounts-auth/gitlab-oidc-plan)：现有用户身份来源与认证边界。
+- [系统设置与 LLM 配置设计](obsidian://open?vault=notes&file=homeops/system-setting/system-setting-llm-config-design)：现有 `IsSuperuser` 管理接口的权限约束参考。
 - 无独立 RBAC 设计稿，实施前需在本模块补充权限点清单并评审。
 
 ## 现在要做什么

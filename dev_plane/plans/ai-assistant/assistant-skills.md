@@ -10,8 +10,8 @@
 
 ## 关联设计文档
 
-- 主契约：[ADK Skills 集成设计](../../../docs/adk-skills-integration-design.md)
-- 技能来源：[Skill Hub 设计](../../../docs/skill-hub-design.md)
+- 主契约：[ADK Skills 集成设计](obsidian://open?vault=notes&file=homeops/ai-assistant/adk-skills-integration-design)
+- 技能来源：[Skill Hub 设计](obsidian://open?vault=notes&file=homeops/skill-hub/skill-hub-design)
 - Agent 侧联动计划：[Agent 技能发现](../skill-hub/skill-agent.md)
 
 ## 现在要做什么

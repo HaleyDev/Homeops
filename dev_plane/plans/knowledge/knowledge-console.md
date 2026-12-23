@@ -10,9 +10,9 @@
 
 ## 关联设计文档
 
-- 总体：[知识库设计](../../../docs/knowledge-base-design.md)
-- 已交付基础：[Phase 1](../../../docs/knowledge-base-phase-1.md)、[Phase 2](../../../docs/knowledge-base-phase-2.md)
-- 前端约定：[前端命名规范](../../../docs/frontend-naming-convention.md)
+- 总体：[知识库设计](obsidian://open?vault=notes&file=homeops/knowledge-base/knowledge-base-design)
+- 已交付基础：[Phase 1](obsidian://open?vault=notes&file=homeops/knowledge-base/knowledge-base-phase-1)、[Phase 2](obsidian://open?vault=notes&file=homeops/knowledge-base/knowledge-base-phase-2)
+- 前端约定：[前端命名规范](obsidian://open?vault=notes&file=homeops/engineering-guides/frontend-naming-convention)
 
 ## 现在要做什么
 
