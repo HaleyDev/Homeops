@@ -49,6 +49,7 @@ dev_plane/
 | 系统设置 | [审计日志](system-setting/setting-audit.md) | 未开始 | P2 | M4（12-21 ~ 01-31） |
 | 日志中心 | [日志检索与采集](logcenter/log-collect.md) | 未开始 | P1 | M4（12-21 ~ 01-31） |
 | 基础设施 | [CI/CD 流水线](infra/infra-cicd.md) | 进行中 | P1 | M1（09-01 ~ 10-09） |
+| 共享记忆 | [共享记忆 MCP 服务](memory/shared-memory-mcp.md) | 未开始 | P1 | M4（2026-12-24 ~ 2026-12-31） |
 
 ## 总预览
 

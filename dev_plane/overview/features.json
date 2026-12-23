@@ -2,7 +2,7 @@
   "project": "Homeops",
   "description": "Homeops 一站式运维平台功能清单与开发计划",
   "version": "1.0.0",
-  "updatedAt": "2026-12-22",
+  "updatedAt": "2026-12-23",
   "statusLegend": {
     "done": "已完成",
     "in_progress": "进行中",
@@ -341,6 +341,29 @@
             { "name": "前端类型检查与构建门禁", "status": "todo" }
           ],
           "plan": { "milestone": "M3 可观测性", "start": "2026-11-20", "end": "2026-12-31", "owner": "devops" }
+        }
+      ]
+    },
+    {
+      "id": "memory",
+      "name": "共享记忆",
+      "code": "backend/memory + system_setting MCPServerConfig + ai_assistant MCP",
+      "description": "以独立 MCP Server（Streamable HTTP）暴露的文档型共享记忆，以及系统设置可视化配置 MCP 并供内置助手接入。",
+      "features": [
+        {
+          "id": "shared-memory-mcp",
+          "name": "共享记忆 MCP 服务",
+          "status": "todo",
+          "priority": "P1",
+          "subFeatures": [
+            { "name": "memory 双表模型与迁移生成", "status": "todo" },
+            { "name": "共享记忆 Service（Redis 写锁、base_version 冲突与检索）", "status": "todo" },
+            { "name": "Celery 异步向量化与分块原子替换", "status": "todo" },
+            { "name": "Streamable HTTP MCP Server 与独立 memory-mcp 容器（仅 Api-Key）", "status": "todo" },
+            { "name": "MCPServerConfig 后端接口与前端 MCP 配置页", "status": "todo" },
+            { "name": "homeops_assistant McpToolset 接入与测试验收", "status": "todo" }
+          ],
+          "plan": { "milestone": "M4 平台增强", "start": "2026-12-24", "end": "2026-12-31", "owner": "backend + frontend" }
         }
       ]
     }
