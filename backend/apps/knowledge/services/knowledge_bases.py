@@ -2,7 +2,7 @@ from django.db import IntegrityError, transaction
 
 from apps.knowledge.models import KnowledgeBase
 
-from . import Conflict
+from .exceptions import Conflict
 
 
 def create_knowledge_base(serializer, user):

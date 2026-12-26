@@ -21,7 +21,7 @@ class SessionServiceTests(SimpleTestCase):
             "PORT": "5432",
         }
         with (
-            patch("apps.ai_assistant.services._session_service", None),
+            patch("apps.ai_assistant.services.chat._session_service", None),
             patch("django.conf.settings.DATABASES", {"default": database}),
         ):
             result = get_session_service()
@@ -61,9 +61,9 @@ class PerTurnRunnerTests(SimpleTestCase):
         )
 
     @patch("google.adk.runners.Runner")
-    @patch("apps.ai_assistant.services.create_agent")
-    @patch("apps.ai_assistant.services.get_session_service")
-    @patch("apps.ai_assistant.services.get_effective_model_config")
+    @patch("apps.ai_assistant.services.chat.create_agent")
+    @patch("apps.ai_assistant.services.chat.get_session_service")
+    @patch("apps.ai_assistant.services.chat.get_effective_model_config")
     def test_every_turn_reloads_config_and_creates_new_runner(
         self,
         get_config,
@@ -106,7 +106,7 @@ class PerTurnRunnerTests(SimpleTestCase):
             ]
         )
 
-    @patch("apps.ai_assistant.services.get_runner")
+    @patch("apps.ai_assistant.services.chat.get_runner")
     def test_missing_config_returns_safe_sse_error(self, get_turn_runner):
         get_turn_runner.side_effect = ModelConfigurationError(
             "Text model is not configured. Contact an administrator."

@@ -12,7 +12,7 @@ from apps.knowledge.storage import (
     UploadValidationError,
 )
 
-from . import Conflict
+from .exceptions import Conflict
 
 logger = logging.getLogger(__name__)
 

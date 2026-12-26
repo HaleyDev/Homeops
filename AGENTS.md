@@ -6,16 +6,21 @@
 
 HomeOps 是面向内网环境的运维工具集成平台，正在向多 Agent 协作与任务执行平台演进。
 
-- **后端**：Django 6.x + Django REST Framework + Celery + Google ADK / Claude Agent SDK，代码在 `backend/`（Django Apps：`accounts`、`ai_assistant`、`ai_review`、`knowledge`、`skill_hub`、`system_setting`、`logcenter`；公共封装在 `backend/utils/`）。
+- **后端**：Django 6.x + Django REST Framework + Celery + Google ADK / Claude Agent SDK，代码在 `backend/`。**所有业务 Django App 统一放在 `backend/apps/` 下**（`accounts`、`ai_assistant`、`ai_review`、`knowledge`、`skill_hub`、`system_setting`、`logcenter`）；项目配置包在 `backend/backend/`（settings/urls/celery/wsgi），公共非模型组件在 `backend/utils/`。
 - **前端**：Vue 3 + TypeScript + Vben Admin 5.x（pnpm monorepo）+ Naive UI，主应用在 `frontend/web/`，共享包在 `frontend/packages/`。
 - **数据与中间件**：PostgreSQL（pgvector）+ Redis；文件产物使用本地存储或 MinIO。
 - **部署**：Docker Compose（`docker-compose.dev.yml` / `docker-compose.yml`）+ 根目录 `Makefile` + GitLab CI。
 
 ```text
-backend/        Django 后端与各业务 App
-frontend/       Vben Admin 前端 monorepo
-docker/         Dockerfile、数据库/知识库初始化与挂载数据目录
-dev_plane/      开发计划与迭代看板（overview/features.json、index.html 与 plans/<模块>/<feature>.md）
+backend/                  Django 后端
+├── apps/                 所有业务 Django App 的唯一存放目录（apps/<app_name>/）
+├── backend/              项目配置包（settings.py、urls.py、celery.py、wsgi.py、api.py 等）
+├── utils/                公共基础设施封装（无业务表、无业务模型）
+├── manage.py
+└── uwsgi.ini
+frontend/                 Vben Admin 前端 monorepo
+docker/                   Dockerfile、数据库/知识库初始化与挂载数据目录
+dev_plane/                开发计划与迭代看板（overview/features.json、index.html 与 plans/<模块>/<feature>.md）
 ```
 
 > **重要变更**：仓库内的 `docs/` 目录已永久移除，设计文档不再存放在代码仓库中。
@@ -49,6 +54,54 @@ dev_plane/      开发计划与迭代看板（overview/features.json、index.htm
 - **设计文档 / 技术方案 / 未来规划契约** → **Obsidian**（见第 2 节）。
 - **开发计划 / Feature 拆解 / 里程碑排期 / 已完成与进行中进度** → 仓库 **`dev_plane/`**（见第 3 节），只拆解执行、引用设计，不重复粘贴设计全文。
 - **当前代码现状说明** → 以代码本身为准（可读 RepoWiki 辅助定位，或就近看代码注释 / 根 `README.md` 简短用法）。
+
+### 1.3 后端 App 与分层目录格式（新增 App / 新模块必须遵守）
+
+#### 1.3.1 App 归属与命名
+
+- **业务 App 一律建在 `backend/apps/<app_name>/`**（下划线命名，如 `memory`、`mcp_gateway`），禁止再直接建在 `backend/` 一级目录下；项目配置包 `backend/backend/` 和公共封装 `backend/utils/` 不存放业务 App。
+- `AppConfig.name` 写完整模块路径 `apps.<app_name>`（默认 `label` 仍为 `<app_name>`）；`settings.py` 的 `INSTALLED_APPS` 注册 `'apps.<app_name>'`；Python 导入统一写 `from apps.<app_name>...`。
+- 模型外键 / `AUTH_USER_MODEL` 使用 `'app_label.ModelName'`（如 `'accounts.User'`），**不要**写成 `'apps.accounts.User'`。
+- 新增 App 骨架用命令生成：`python manage.py startapp <app_name> backend/apps/<app_name>`（目录需先存在），再改 `apps.py` 的 `name` 并注册 `INSTALLED_APPS`。
+
+#### 1.3.2 单个业务 App 内部的标准目录格式
+
+```text
+backend/apps/<app_name>/
+├── __init__.py
+├── apps.py                   # name = 'apps.<app_name>'
+├── models.py                 # ORM 模型（表结构变更严格遵守第 4.1 节迁移红线）
+├── urls.py                   # 路由聚合：统一 from .views import ... 从包入口导入视图类
+├── serializers/              # 序列化器目录包
+│   ├── __init__.py           # re-export 公开 Serializer 类（列表写进 __all__）
+│   ├── base.py               # 可选：多个子模块共用的校验/基类辅助
+│   └── <resource>.py         # 按业务资源拆分子文件（如 api_key.py、provider.py）
+├── views/                    # 视图目录包（HTTP 薄壳层）
+│   ├── __init__.py           # re-export 公开 View/ViewSet 类
+│   ├── base.py               # 可选：共享的 HTTP 辅助函数与 DRF 异常类
+│   └── <resource>.py         # 按业务资源拆分子文件（如 auth.py、skills.py）
+├── services/                 # 业务服务层目录包（写操作、事务、外部系统编排）
+│   ├── __init__.py           # re-export 公开函数/异常/数据类并维护 __all__
+│   ├── exceptions.py         # 可选：跨子模块共享的领域异常，避免循环导入
+│   └── <domain>.py           # 按业务职责命名（如 model_selection.py、review_comments.py）
+├── tasks.py                  # Celery 任务薄壳：只解析参数并调用 services 层
+└── tests.py 或 tests/        # 单元测试（大模块建议放 tests/ 目录包）
+```
+
+分层职责要求：
+
+- **`services/` 目录包**：多步写操作、状态流转、跨资源一致性、外部 HTTP/LLM/存储调用编排放这里。子模块按业务职责命名，不把所有函数堆进一个巨型文件。`__init__.py` 负责 re-export 公开 API，使**外部调用方统一写 `from apps.<app_name>.services import ...`，不依赖内部子文件路径**。简单 DRF 默认 CRUD / 轻量查询可留在 View/ViewSet。
+- **`views/` 目录包**：只做鉴权、参数解析、调用 `services` / 轻量查询、返回响应（沿用 `backend.api` 的 `ApiResponseMixin` 与 `ok()`，协议下载/流式响应除外）。`__init__.py` 统一导出视图类，保证 `urls.py` 的 `from .views import ...` 稳定不变。
+- **`serializers/` 目录包**：负责输入校验、字段转换和输出表示，**复杂业务编排下沉到 `services/`**。`__init__.py` 统一导出所有 Serializer 类，保证 `from ..serializers import ...` 稳定不变。
+- **禁止跨 App 越界调用**：跨 App 只走对方公开的 `services` 包入口，禁止 import 对方的 `views` / `serializers` 或直接通过 ORM 写对方表。
+- **测试 mock 路径**：`unittest.mock.patch` 必须指向**函数实际被执行/查找的子模块路径**（如 `apps.<app>.services.<子模块>.func`、`apps.<app>.views.<子模块>.<helper>`），不要 patch 包 `__init__.py` re-export 出来的转发别名（patch 转发别名不会替换子模块内部引用）。
+
+#### 1.3.3 MCP 相关代码的目录归属
+
+- **对外 MCP 工具壳子**：写在所属业务 App 自己的 `mcp/` 子目录（如 `backend/apps/memory/mcp/server.py`），每个业务域一个独立 `MCPServer` 子应用，薄壳内只取上下文用户并调用本域 `services/`，不与其他业务域混写一个总 `MCPServer`。
+- **给系统内置 Agent 的本地 Python 方法工具**：放业务 App 的 `tools.py`（如 `backend/apps/memory/tools.py`），与 `services/` 共用业务函数，不经 HTTP MCP 自连。
+- **MCP 暴露/转发配置管理**：放独立的 `apps.mcp_gateway` Django App（管 `services/` 与配置表，不写业务工具）。
+- **纯协议公共组件**：放 `backend/utils/mcp/`（鉴权中间件、contextvar、白名单过滤、挂载与 lifespan 组装，无模型）+ 根入口 `backend/mcp_asgi.py`。
 
 ## 2. 文档规范（Obsidian）
 
@@ -241,6 +294,11 @@ make deploy
 
 ## 5. 代码与协作约定速查
 
-- **后端**：新功能先读现状并在 Obsidian 形成设计再写业务代码；App 按业务域划分，跨 App 调用走对方公开 Service 而非 ORM 直写；所有异常消息、`code`、日志消息用英文，禁止记录密钥/Token/完整请求体；多步写操作放 `transaction.atomic()`，Celery 投递用 `transaction.on_commit()` 并保证任务幂等（只传主键/版本号等小参数）；数据库迁移严格遵守 4.1 节（迁移文件只用 `makemigrations` 命令生成，不手写，`migrate` 未经用户命令不执行）。详见 `.qoder/skills/django-backend-development/`（与本节冲突时以 `AGENTS.md` 为准）。
+- **后端**：
+  - 新功能先读现状并在 Obsidian 形成设计再写业务代码；App 按业务域划分，目录与分层格式严格按第 1.3 节（App 放 `backend/apps/<app>/`，内部分 `services/`、`views/`、`serializers/` 包并在各自 `__init__.py` 导出公开项）。
+  - 跨 App 调用只走对方公开 `services` 入口（`from apps.<app>.services import ...`）而非 ORM 直写或调用对方 View。
+  - 所有异常消息、`code`、日志消息用英文，禁止记录密钥/Token/完整请求体；多步写操作放 `transaction.atomic()`，Celery 投递用 `transaction.on_commit()` 并保证任务幂等（只传主键/版本号等小参数）。
+  - 数据库迁移严格遵守 4.1 节（迁移文件只用 `makemigrations` 命令生成，不手写，`migrate` 未经用户命令不执行）。
+  - 详见 `.qoder/skills/django-backend-development/`（与本文件冲突时以 `AGENTS.md` 为准）。
 - **前端**：`frontend/` 下目录和文件一律 `kebab-case`，入口 `index.vue` / `index.ts`；请求统一走 `requestClient`（响应已按 `code === 0` 解包出 `data`）；UI 优先 Vben 封装其次 Naive UI；新增文案同步 `zh-CN` / `en-US`。详见 `.qoder/skills/vue-frontend-development/`。注意：`.qoder/skills/` 为本地安装目录，若重装后文档路径规则被还原，以本文件 `AGENTS.md` 为准。
 - **Git 提交**：遵循 Conventional Commits（`feat: xxx`、`fix: xxx`、`refactor: xxx`、`docs: xxx`、`chore: xxx`）。除非用户明确要求，不主动执行 `git commit`、`git push` 或部署生产。

@@ -8,7 +8,7 @@ from django.test import SimpleTestCase, override_settings
 from rest_framework.test import APIClient, APITestCase
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from apps.accounts.api_key_services import create_user_api_key
+from apps.accounts.services import create_user_api_key
 from apps.system_setting.models import LLMProvider, SelectionCategory
 from utils.claude_code import ClaudeCodeTimeoutError
 from utils.gitlab import GitLabClient, GitLabError
@@ -405,7 +405,7 @@ class CodeReviewCommentWriteBackTests(SimpleTestCase):
 
     def test_creates_summary_and_finding_notes(self):
         client = self._mock_gitlab_client()
-        with mock.patch('apps.ai_review.services._build_gitlab_client', return_value=client):
+        with mock.patch('apps.ai_review.services.review_comments._build_gitlab_client', return_value=client):
             result = write_back_review_comments(self.run)
 
         self.assertEqual(result['status'], 'success')
@@ -426,7 +426,7 @@ class CodeReviewCommentWriteBackTests(SimpleTestCase):
         self.assertIn('<!-- homeops-ai-review:finding:', finding_body)
 
     def test_repeat_call_updates_summary_and_skips_existing_findings(self):
-        from apps.ai_review.services import _finding_fingerprint
+        from apps.ai_review.services.review_comments import _finding_fingerprint
 
         first_body = (
             '<!-- homeops-ai-review:finding:'
@@ -440,7 +440,7 @@ class CodeReviewCommentWriteBackTests(SimpleTestCase):
                 {'id': 2002, 'body': 'system note', 'system': True},
             ]
         )
-        with mock.patch('apps.ai_review.services._build_gitlab_client', return_value=client):
+        with mock.patch('apps.ai_review.services.review_comments._build_gitlab_client', return_value=client):
             result = write_back_review_comments(self.run)
 
         self.assertEqual(result['status'], 'success')
@@ -453,7 +453,7 @@ class CodeReviewCommentWriteBackTests(SimpleTestCase):
 
     def test_skips_when_run_not_succeeded(self):
         self.run.status = CodeReviewRun.Status.RUNNING
-        with mock.patch('apps.ai_review.services._build_gitlab_client') as build_client:
+        with mock.patch('apps.ai_review.services.review_comments._build_gitlab_client') as build_client:
             result = write_back_review_comments(self.run)
         self.assertEqual(result['status'], 'failed')
         build_client.assert_not_called()
@@ -464,7 +464,7 @@ class CodeReviewCommentWriteBackTests(SimpleTestCase):
             {'iid': 8, 'sha': 'c' * 40, 'state': 'opened'},
         ]):
             client = self._mock_gitlab_client(merge_requests=mrs)
-            with mock.patch('apps.ai_review.services._build_gitlab_client', return_value=client):
+            with mock.patch('apps.ai_review.services.review_comments._build_gitlab_client', return_value=client):
                 result = write_back_review_comments(self.run)
             self.assertEqual(result['status'], 'failed')
             client.create_merge_request_note.assert_not_called()
@@ -473,7 +473,7 @@ class CodeReviewCommentWriteBackTests(SimpleTestCase):
         client = self._mock_gitlab_client(
             merge_requests=[{'iid': 9, 'sha': 'b' * 40, 'state': 'opened'}]
         )
-        with mock.patch('apps.ai_review.services._build_gitlab_client', return_value=client):
+        with mock.patch('apps.ai_review.services.review_comments._build_gitlab_client', return_value=client):
             result = write_back_review_comments(self.run)
         self.assertEqual(result['status'], 'success')
         self.assertEqual(result['mr_iid'], 9)
@@ -482,7 +482,7 @@ class CodeReviewCommentWriteBackTests(SimpleTestCase):
         client = self._mock_gitlab_client()
         client.create_merge_request_note.side_effect = GitLabError('403 insufficient_granular_scope')
         with (
-            mock.patch('apps.ai_review.services._build_gitlab_client', return_value=client),
+            mock.patch('apps.ai_review.services.review_comments._build_gitlab_client', return_value=client),
             self.assertLogs('apps.ai_review.services', level='WARNING') as captured,
         ):
             result = write_back_review_comments(self.run)
@@ -524,7 +524,7 @@ class CodeReviewCommentEndpointTests(APITestCase):
         ):
             with self.subTest(url=url):
                 with mock.patch(
-                    'apps.ai_review.views.write_back_review_comments'
+                    'apps.ai_review.views.code_review.write_back_review_comments'
                 ) as write_back:
                     response = self.client.post(url)
                 self.assertEqual(response.status_code, 200)
@@ -539,7 +539,7 @@ class CodeReviewCommentEndpointTests(APITestCase):
         ):
             with self.subTest(payload=payload):
                 with mock.patch(
-                    'apps.ai_review.views.write_back_review_comments',
+                    'apps.ai_review.views.code_review.write_back_review_comments',
                     return_value=payload,
                 ) as write_back:
                     response = self.client.post(self.url)

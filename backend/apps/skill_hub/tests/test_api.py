@@ -425,7 +425,7 @@ class SkillHubApiTests(TestCase):
         self.assertIn('errors', invalid.data)
         self.assertEqual(Skill.objects.count(), 0)
 
-        with patch('apps.skill_hub.services.MAX_UPLOAD_BYTES', 4):
+        with patch('apps.skill_hub.services.lifecycle.MAX_UPLOAD_BYTES', 4):
             oversized = self.upload(version='v1')
         self.assertEqual(oversized.status_code, 413)
         self.assertEqual(Skill.objects.count(), 0)
@@ -433,7 +433,7 @@ class SkillHubApiTests(TestCase):
 
     def test_database_failure_cleans_saved_file(self):
         with patch(
-            'apps.skill_hub.services.SkillVersion.objects.create',
+            'apps.skill_hub.services.lifecycle.SkillVersion.objects.create',
             side_effect=IntegrityError('duplicate'),
         ):
             response = self.upload()
