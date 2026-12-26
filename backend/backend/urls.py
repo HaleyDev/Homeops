@@ -21,6 +21,7 @@ urlpatterns = [
         path('system-setting/', include('apps.system_setting.urls')),
         path('', include('apps.knowledge.urls')),
         path('skill-hub/', include('apps.skill_hub.urls')),
+        path('mcp-gateway/', include('apps.mcp_gateway.urls')),
     ])),
     # Skill Hub 发现端点（Agent Skills Discovery，公开无鉴权）：
     # 全部为 skill_hub 的动态视图，不存在静态 .well-known 目录或 index.json 文件

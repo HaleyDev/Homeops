@@ -119,5 +119,34 @@
       "copy": "复制 Key",
       "close": "关闭"
     }
+  },
+  "agentCenter": {
+    "title": "Agent Center",
+    "mcp": {
+      "title": "MCP Hub",
+      "description": "所有已注册的 MCP 服务默认全部开放。复制带本账号 API Key 的配置到你的 Agent 客户端即可使用。",
+      "refresh": "刷新",
+      "retry": "重试",
+      "loadFailed": "MCP 服务列表加载失败，请稍后重试。",
+      "empty": "暂无已注册的 MCP 服务",
+      "colName": "服务名称",
+      "colDescription": "描述",
+      "colTools": "方法数",
+      "colActions": "操作",
+      "detail": "详情",
+      "copyConfig": "复制配置",
+      "copied": "配置已复制到剪贴板",
+      "copyFailed": "复制失败，请手动复制文本",
+      "detailTitle": "MCP 服务详情",
+      "methodsTitle": "方法与描述（共 {count} 个）",
+      "noTools": "该服务暂未包含方法",
+      "configTitle": "Agent 接入配置",
+      "apiKeySelectLabel": "选择本账号的 API Key",
+      "apiKeySelectPlaceholder": "从当前账号已生成的可用 API Key 中选择",
+      "manageKeys": "管理 API Key",
+      "noApiKeyTip": "当前账号暂无可用 API Key，点击右上角「管理 API Key」前往创建。",
+      "keySourceHint": "自动使用所选 Key 生成 Authorization: Api-Key 请求头，Key 明文仅在本地浏览器中拼接使用。",
+      "generateConfig": "生成接入配置"
+    }
   }
 }

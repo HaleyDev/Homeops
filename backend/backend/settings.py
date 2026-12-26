@@ -71,6 +71,8 @@ INSTALLED_APPS = [
     'apps.system_setting',
     'apps.knowledge',
     'apps.skill_hub',
+    'apps.mcp_gateway',
+    'apps.demo_app',
 ]
 AUTH_USER_MODEL = 'accounts.User'
 

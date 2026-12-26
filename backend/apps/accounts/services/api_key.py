@@ -12,6 +12,45 @@ from ..models import UserApiKey
 logger = structlog.get_logger(__name__)
 
 
+class UserApiKeyAuthError(Exception):
+    """Raised when a plaintext User API Key fails validation."""
+
+    def __init__(self, reason: str, message: str, prefix: str = ''):
+        super().__init__(message)
+        self.reason = reason
+        self.message = message
+        self.prefix = prefix
+
+
+def authenticate_user_api_key(raw_key: str) -> UserApiKey:
+    """Validate a plaintext key and return its UserApiKey (shared with MCP middleware)."""
+    prefix = (raw_key or '').partition('.')[0]
+    api_key = (
+        UserApiKey.objects.get_usable_keys()
+        .select_related('user')
+        .filter(prefix=prefix)
+        .first()
+    )
+
+    if api_key is None or not api_key.is_valid(raw_key):
+        reason, message = 'invalid_key', 'Invalid API key.'
+    elif not api_key.is_active:
+        reason, message = 'key_disabled', 'API key is disabled.'
+    elif api_key.has_expired:
+        reason, message = 'key_expired', 'API key has expired.'
+    elif not api_key.user.is_active:
+        reason, message = 'user_disabled', 'User account is disabled.'
+    else:
+        return api_key
+
+    logger.warning(
+        'user_api_key_auth_failed',
+        reason=reason,
+        key_prefix=prefix[:8],
+    )
+    raise UserApiKeyAuthError(reason, message, prefix)
+
+
 def create_user_api_key(*, user, name, expiry_date=None) -> tuple[UserApiKey, str]:
     """签发 API Key 并加密落库，返回 (模型实例, 明文 Key)
 

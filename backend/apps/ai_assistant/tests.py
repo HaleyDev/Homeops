@@ -148,10 +148,20 @@ class PerTurnRunnerTests(SimpleTestCase):
         self.assertEqual(agent_class.call_args.kwargs["model"], lite_llm.return_value)
         self.assertEqual(
             [tool.__name__ for tool in agent_class.call_args.kwargs["tools"]],
-            ["get_server_status", "list_knowledge_bases", "knowledge_search"],
+            [
+                "get_server_status",
+                "list_knowledge_bases",
+                "knowledge_search",
+                "list_mcp_apps",
+                "list_mcp_app_methods",
+            ],
         )
         self.assertIn(
             "必须先调用 list_knowledge_bases",
+            agent_class.call_args.kwargs["instruction"],
+        )
+        self.assertIn(
+            "list_mcp_apps",
             agent_class.call_args.kwargs["instruction"],
         )
         create_skill_hub_agent.assert_called_once_with(lite_llm.return_value)

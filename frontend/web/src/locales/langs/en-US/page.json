@@ -119,5 +119,34 @@
       "copy": "Copy Key",
       "close": "Close"
     }
+  },
+  "agentCenter": {
+    "title": "Agent Center",
+    "mcp": {
+      "title": "MCP Hub",
+      "description": "All registered MCP services are open by default. Copy a config with one of your account's API keys into your agent client.",
+      "refresh": "Refresh",
+      "retry": "Retry",
+      "loadFailed": "Failed to load MCP services. Please try again later.",
+      "empty": "No MCP services registered",
+      "colName": "Name",
+      "colDescription": "Description",
+      "colTools": "Tools",
+      "colActions": "Actions",
+      "detail": "Details",
+      "copyConfig": "Copy Config",
+      "copied": "Config copied to clipboard",
+      "copyFailed": "Copy failed. Please copy the text manually.",
+      "detailTitle": "MCP Service Details",
+      "methodsTitle": "Methods ({count})",
+      "noTools": "No tools in this service",
+      "configTitle": "Agent Configuration",
+      "apiKeySelectLabel": "Select API Key of current account",
+      "apiKeySelectPlaceholder": "Choose from usable API keys generated under your account",
+      "manageKeys": "Manage API Keys",
+      "noApiKeyTip": "No usable API key under your account. Click \"Manage API Keys\" to create one.",
+      "keySourceHint": "Authorization: Api-Key is generated from the selected key. The plaintext key is only used locally in your browser.",
+      "generateConfig": "Generate Config"
+    }
   }
 }

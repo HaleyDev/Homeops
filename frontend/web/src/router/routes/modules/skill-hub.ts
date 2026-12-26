@@ -2,15 +2,13 @@ import type { RouteRecordRaw } from 'vue-router';
 
 import { $t } from '#/locales';
 
-/** Skill Hub：所有登录用户均可上传和查看，所有权由后端复核。 */
+/** 兼容旧 /skill-hub 链接，统一跳转到 Agent Center 下的 Skill Hub 子菜单。 */
 const routes: RouteRecordRaw[] = [
   {
-    name: 'SkillHub',
     path: '/skill-hub',
-    component: () => import('#/views/skill-hub/index.vue'),
+    redirect: '/agent-center/skill-hub',
     meta: {
-      icon: 'lucide:package-open',
-      order: 20,
+      hideInMenu: true,
       title: $t('page.skillHub'),
     },
   },

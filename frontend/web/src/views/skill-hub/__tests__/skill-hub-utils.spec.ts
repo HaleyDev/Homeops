@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import agentCenterRoutes from '#/router/routes/modules/agent-center';
 import skillHubRoutes from '#/router/routes/modules/skill-hub';
 
 import {
@@ -99,16 +100,27 @@ describe('skill hub 安装提示语', () => {
 });
 
 describe('skill hub 菜单', () => {
-  it('注册所有登录用户可访问的顶层页面', () => {
-    expect(skillHubRoutes).toHaveLength(1);
-    expect(skillHubRoutes[0]).toMatchObject({
+  it('作为 Agent Center 子菜单且所有登录用户可访问，并兼容旧路径重定向', () => {
+    const agentCenter = agentCenterRoutes[0];
+    const skillHubChild = agentCenter?.children?.find(
+      (item) => item.name === 'SkillHub',
+    );
+    expect(agentCenter?.meta?.authority).toBeUndefined();
+    expect(skillHubChild).toMatchObject({
       name: 'SkillHub',
-      path: '/skill-hub',
+      path: 'skill-hub',
       meta: {
         icon: 'lucide:package-open',
         title: 'page.skillHub',
       },
     });
-    expect(skillHubRoutes[0]?.meta?.authority).toBeUndefined();
+    expect(skillHubChild?.meta?.authority).toBeUndefined();
+
+    expect(skillHubRoutes).toHaveLength(1);
+    expect(skillHubRoutes[0]).toMatchObject({
+      path: '/skill-hub',
+      redirect: '/agent-center/skill-hub',
+      meta: { hideInMenu: true },
+    });
   });
 });
