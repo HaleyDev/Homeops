@@ -7,7 +7,7 @@ The `urlpatterns` list routes URLs to views. For more information please see:
 from django.contrib import admin
 from django.urls import include, path
 
-from skill_hub import views as skill_hub_views
+from apps.skill_hub import views as skill_hub_views
 
 urlpatterns = [
     path('admin/', admin.site.urls),
@@ -15,12 +15,12 @@ urlpatterns = [
     # 新增应用时在这里追加一行 path('', include('xxx.urls')) 即可，
     # 各应用内部只定义自己的业务路径（如 auth/、user/），不写 api 前缀
     path('api/', include([
-        path('', include('accounts.urls')),
-        path('ai/', include('ai_assistant.urls')),
-        path('ai-review/', include('ai_review.urls')),
-        path('system-setting/', include('system_setting.urls')),
-        path('', include('knowledge.urls')),
-        path('skill-hub/', include('skill_hub.urls')),
+        path('', include('apps.accounts.urls')),
+        path('ai/', include('apps.ai_assistant.urls')),
+        path('ai-review/', include('apps.ai_review.urls')),
+        path('system-setting/', include('apps.system_setting.urls')),
+        path('', include('apps.knowledge.urls')),
+        path('skill-hub/', include('apps.skill_hub.urls')),
     ])),
     # Skill Hub 发现端点（Agent Skills Discovery，公开无鉴权）：
     # 全部为 skill_hub 的动态视图，不存在静态 .well-known 目录或 index.json 文件

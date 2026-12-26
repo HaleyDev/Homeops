@@ -64,19 +64,19 @@ INSTALLED_APPS = [
     'corsheaders',
     'mozilla_django_oidc',
     'django_structlog',
-    # 本项目应用
-    'accounts',
-    'ai_assistant',
-    'ai_review',
-    'system_setting',
-    'knowledge',
-    'skill_hub',
+    # 本项目业务应用（统一放在 apps/ 目录下，app_label 保持原名称）
+    'apps.accounts',
+    'apps.ai_assistant',
+    'apps.ai_review',
+    'apps.system_setting',
+    'apps.knowledge',
+    'apps.skill_hub',
 ]
 AUTH_USER_MODEL = 'accounts.User'
 
 # 认证后端：GitLab OIDC 在前，账号密码（ModelBackend）兜底，
 AUTHENTICATION_BACKENDS = (
-    'accounts.oidc_auth.GitLabOIDCBackend',
+    'apps.accounts.oidc_auth.GitLabOIDCBackend',
     'django.contrib.auth.backends.ModelBackend',
 )
 
@@ -152,7 +152,7 @@ AUTH_PASSWORD_VALIDATORS = [
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
         'rest_framework_simplejwt.authentication.JWTAuthentication',
-        'accounts.authentication.UserApiKeyAuthentication',
+        'apps.accounts.authentication.UserApiKeyAuthentication',
     ),
     'DEFAULT_PERMISSION_CLASSES': (
         'rest_framework.permissions.IsAuthenticated',
@@ -381,7 +381,7 @@ LOGGING = {
             'level': 'INFO',
             'propagate': False,
         },
-        'accounts': {
+        'apps.accounts': {
             'handlers': _LOG_HANDLERS,
             'level': _LOG_LEVEL,
             'propagate': False,
