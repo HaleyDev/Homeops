@@ -9,7 +9,7 @@ from utils.mcp import get_registered_domain, get_registered_domains
 from utils.mcp import registry as mcp_registry
 
 from .services import list_registered_mcp_domains
-from .tools import list_mcp_app_methods, list_mcp_apps
+from .tools import build_mcp_gateway_tools
 
 User = get_user_model()
 
@@ -112,8 +112,11 @@ class MCPGatewayRegistryTests(TestCase):
 
 
 class MCPToolTests(TestCase):
+    def setUp(self):
+        self.list_mcp_apps, self.list_mcp_app_methods = build_mcp_gateway_tools(SimpleNamespace(id=1))
+
     def test_list_mcp_apps_returns_summaries_without_tool_details(self):
-        result = list_mcp_apps()
+        result = self.list_mcp_apps()
         self.assertEqual(result['status'], 'success')
         self.assertEqual(result['total'], len(result['items']))
         demo = next(item for item in result['items'] if item['domain_key'] == DEMO_DOMAIN_KEY)
@@ -122,7 +125,7 @@ class MCPToolTests(TestCase):
         self.assertNotIn('tools', demo)
 
     def test_list_mcp_app_methods_returns_methods_of_domain(self):
-        result = list_mcp_app_methods('  demo  ')
+        result = self.list_mcp_app_methods('  demo  ')
         self.assertEqual(result['status'], 'success')
         self.assertEqual(result['domain_key'], DEMO_DOMAIN_KEY)
         self.assertEqual(result['url_path'], '/mcp/demo')
@@ -135,9 +138,9 @@ class MCPToolTests(TestCase):
             self.assertIn('description', item)
 
     def test_list_mcp_app_methods_unknown_or_blank_domain(self):
-        missing = list_mcp_app_methods('does-not-exist')
+        missing = self.list_mcp_app_methods('does-not-exist')
         self.assertEqual(missing['status'], 'error')
         self.assertIn(DEMO_DOMAIN_KEY, missing['available_domain_keys'])
 
-        blank = list_mcp_app_methods('   ')
+        blank = self.list_mcp_app_methods('   ')
         self.assertEqual(blank['status'], 'error')

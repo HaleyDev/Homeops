@@ -1,12 +1,23 @@
 import type { MCPDomainInfo } from '#/api/agent-center/mcp';
 
+const DEFAULT_MCP_PORT = '8011';
+
+export function getMcpBaseUrl(): string {
+  const configured = import.meta.env.VITE_MCP_BASE_URL?.trim();
+  if (configured) {
+    return configured.replace(/\/+$/, '');
+  }
+  // MCP 由独立的 homeops-mcp 服务（8011）提供，直连该端口，不走前端页面同源或代理。
+  if (typeof window !== 'undefined' && window.location?.hostname) {
+    const protocol = window.location.protocol === 'https:' ? 'https:' : 'http:';
+    return `${protocol}//${window.location.hostname}:${DEFAULT_MCP_PORT}`;
+  }
+  return `http://127.0.0.1:${DEFAULT_MCP_PORT}`;
+}
+
 export function buildMcpEndpointUrl(urlPath: string): string {
-  const origin =
-    typeof window !== 'undefined' && window.location?.origin
-      ? window.location.origin
-      : 'http://127.0.0.1';
   const cleanPath = urlPath.startsWith('/') ? urlPath : `/${urlPath}`;
-  return `${origin}${cleanPath}`;
+  return `${getMcpBaseUrl()}${cleanPath}`;
 }
 
 export function buildMcpConfig(

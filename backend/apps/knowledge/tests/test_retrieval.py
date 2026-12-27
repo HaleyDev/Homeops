@@ -1,4 +1,5 @@
 import hashlib
+import inspect
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -8,22 +9,20 @@ from django.test import SimpleTestCase, TestCase
 
 from apps.knowledge.embeddings import EmbeddingUnavailableError
 from apps.knowledge.models import KnowledgeBase, KnowledgeDocument, KnowledgeDocumentChunk
+from apps.knowledge.services import (
+    list_knowledge_bases as _list_knowledge_bases,
+    search_knowledge as _knowledge_search,
+)
+from apps.knowledge.tools import build_knowledge_tools
 from apps.system_setting.models import LLMModel, LLMProvider, ModelType
 from apps.system_setting.services import EffectiveModelConfig, ModelConfigurationError
-
-from .agent.tools.knowledge import (
-    _knowledge_search,
-    _list_knowledge_bases,
-    knowledge_search,
-    list_knowledge_bases,
-)
 
 
 def vector(first=1.0, second=0.0):
     return [first, second] + [0.0] * 2046
 
 
-class KnowledgeToolDatabaseTests(TestCase):
+class KnowledgeRetrievalDatabaseTests(TestCase):
     def setUp(self):
         self.user = get_user_model().objects.create_user(
             username="reader",
@@ -85,11 +84,11 @@ class KnowledgeToolDatabaseTests(TestCase):
         )
         self.profile_hash = "current-profile"
         self.get_config = patch(
-            "apps.ai_assistant.agent.tools.knowledge.get_effective_model_config"
+            "apps.knowledge.services.retrieval.get_effective_model_config"
         ).start()
         self.get_config.return_value = self.config
         embedder_class = patch(
-            "apps.ai_assistant.agent.tools.knowledge.OpenAICompatibleEmbedder"
+            "apps.knowledge.services.retrieval.OpenAICompatibleEmbedder"
         ).start()
         self.addCleanup(patch.stopall)
         self.embedder = embedder_class.return_value.__enter__.return_value
@@ -287,12 +286,34 @@ class KnowledgeToolDatabaseTests(TestCase):
         )
 
 
-class KnowledgeToolContextTests(SimpleTestCase):
-    def test_public_tools_reject_missing_user_context(self):
-        context = SimpleNamespace(user_id="")
+class KnowledgeLocalToolsTests(SimpleTestCase):
+    def test_build_knowledge_tools_bind_user_without_exposing_identity_params(self):
+        user = SimpleNamespace(id=23)
+        with (
+            patch(
+                "apps.knowledge.services.list_knowledge_bases",
+                return_value={"status": "success", "total": 0, "items": []},
+            ) as list_service,
+            patch(
+                "apps.knowledge.services.search_knowledge",
+                return_value={"status": "success", "total": 0, "items": []},
+            ) as search_service,
+        ):
+            tools = build_knowledge_tools(user)
+            self.assertEqual(
+                [fn.__name__ for fn in tools],
+                ["list_knowledge_bases", "knowledge_search"],
+            )
+            for fn in tools:
+                params = inspect.signature(fn).parameters
+                self.assertNotIn("user", params)
+                self.assertNotIn("user_id", params)
+                self.assertNotIn("tool_context", params)
 
-        list_result = async_to_sync(list_knowledge_bases)(context)
-        search_result = async_to_sync(knowledge_search)(1, "query", context)
+            listed = async_to_sync(tools[0])()
+            searched = async_to_sync(tools[1])(7, "备份策略", 3)
 
-        self.assertEqual(list_result["status"], "error")
-        self.assertEqual(search_result["status"], "error")
+        self.assertEqual(listed["status"], "success")
+        self.assertEqual(searched["status"], "success")
+        list_service.assert_called_once_with(23)
+        search_service.assert_called_once_with(23, 7, "备份策略", 3)

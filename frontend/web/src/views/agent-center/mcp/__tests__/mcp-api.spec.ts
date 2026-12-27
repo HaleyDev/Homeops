@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import agentCenterRoutes from '#/router/routes/modules/agent-center';
 
@@ -50,17 +50,30 @@ describe('MCP 接入配置片段生成', () => {
   const demo = { domain_key: 'demo', url_path: '/mcp/demo' };
   const search = { domain_key: 'search', url_path: '/mcp/search' };
 
-  it('端点与当前页面同源拼接', () => {
-    expect(buildMcpEndpointUrl('/mcp/demo')).toBe(`${window.location.origin}/mcp/demo`);
-    expect(buildMcpEndpointUrl('mcp/demo')).toBe(`${window.location.origin}/mcp/demo`);
+  afterEach(() => {
+    vi.unstubAllEnvs();
   });
 
-  it('支持一次生成多个 MCP 的同源 mcpServers JSON，并填入所选 API Key', () => {
+  it('端点默认直连当前主机名的 8011 MCP 端口，不使用页面同源端口', () => {
+    vi.stubEnv('VITE_MCP_BASE_URL', '');
+    const expectedBase = `${window.location.protocol}//${window.location.hostname}:8011`;
+    expect(buildMcpEndpointUrl('/mcp/demo')).toBe(`${expectedBase}/mcp/demo`);
+    expect(buildMcpEndpointUrl('mcp/demo')).toBe(`${expectedBase}/mcp/demo`);
+    expect(buildMcpEndpointUrl('/mcp/demo')).not.toContain(':5888');
+  });
+
+  it('优先使用 VITE_MCP_BASE_URL 并去掉末尾斜杠', () => {
+    vi.stubEnv('VITE_MCP_BASE_URL', 'http://mcp.internal:8011/');
+    expect(buildMcpEndpointUrl('/mcp/demo')).toBe('http://mcp.internal:8011/mcp/demo');
+  });
+
+  it('支持一次生成多个直连 MCP 服务的 mcpServers JSON，并填入所选 API Key', () => {
+    vi.stubEnv('VITE_MCP_BASE_URL', 'http://localhost:8011');
     const fallback = JSON.parse(buildMcpConfig([demo, search]));
     expect(Object.keys(fallback.mcpServers)).toEqual(['demo', 'search']);
     expect(fallback.mcpServers.demo).toEqual({
       type: 'http',
-      url: `${window.location.origin}/mcp/demo`,
+      url: 'http://localhost:8011/mcp/demo',
       headers: { Authorization: 'Api-Key YOUR_API_KEY' },
     });
 
@@ -68,7 +81,7 @@ describe('MCP 接入配置片段生成', () => {
       buildMcpConfig([search], { apiKey: '  secret-key  ' }),
     );
     expect(Object.keys(withKey.mcpServers)).toEqual(['search']);
-    expect(withKey.mcpServers.search.url).toBe(`${window.location.origin}/mcp/search`);
+    expect(withKey.mcpServers.search.url).toBe('http://localhost:8011/mcp/search');
     expect(withKey.mcpServers.search.headers.Authorization).toBe('Api-Key secret-key');
   });
 });

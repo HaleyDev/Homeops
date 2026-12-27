@@ -4,8 +4,12 @@ import logging
 from collections.abc import Callable, Mapping
 from typing import Any
 from urllib.parse import quote_plus
+from django.contrib.auth import get_user_model
 from google.adk.agents.run_config import RunConfig, StreamingMode
 from google.genai import types
+from apps.demo_app.tools import build_demo_tools
+from apps.knowledge.tools import build_knowledge_tools
+from apps.mcp_gateway.tools import build_mcp_gateway_tools
 from apps.system_setting.models import ModelType
 from apps.system_setting.services import ModelConfigurationError, get_effective_model_config
 from ..agent.agent import create_agent
@@ -37,7 +41,20 @@ def get_session_service():
     return _session_service
 
 
-def get_runner():
+def _build_local_mcp_tools(user_id):
+    """Manually wire local tools for internal MCP domains; add new build_*_tools here."""
+
+    user = get_user_model().objects.filter(pk=user_id, is_active=True).first()
+    if user is None:
+        return []
+    return [
+        *build_mcp_gateway_tools(user),
+        *build_demo_tools(user),
+        *build_knowledge_tools(user),
+    ]
+
+
+def get_runner(user_id):
     """Build a fresh LLM/Agent/Runner for every new assistant turn."""
 
     from google.adk.runners import Runner
@@ -45,7 +62,7 @@ def get_runner():
     config = get_effective_model_config(ModelType.TEXT)
     session_service = get_session_service()
     runner = Runner(
-        agent=create_agent(config),
+        agent=create_agent(config, extra_tools=_build_local_mcp_tools(user_id)),
         app_name=APP_NAME,
         session_service=session_service,
     )
@@ -93,7 +110,7 @@ def chat_stream(
 
     yield _sse("session", {"session_id": session_id})
     try:
-        runner, session_service = get_runner()
+        runner, session_service = get_runner(user_id)
     except ModelConfigurationError as exc:
         yield _sse("error", {"message": str(exc)})
         return

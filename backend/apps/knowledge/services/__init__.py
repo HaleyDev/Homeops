@@ -1,3 +1,5 @@
+from .retrieval import DEFAULT_TOP_K, list_knowledge_bases, search_knowledge
+
 from .exceptions import Conflict
 
 from .knowledge_bases import (
@@ -22,4 +24,7 @@ __all__ = [
     'upload_document',
     'delete_document',
     'retry_document',
+    'DEFAULT_TOP_K',
+    'list_knowledge_bases',
+    'search_knowledge',
 ]

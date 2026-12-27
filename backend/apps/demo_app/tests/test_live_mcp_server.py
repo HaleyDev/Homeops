@@ -11,16 +11,16 @@ import httpx
 from cryptography.fernet import Fernet
 from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.test import TransactionTestCase
 from mcp import ClientSession
 from mcp.client.streamable_http import create_mcp_http_client, streamable_http_client
 
 from apps.accounts.services import create_user_api_key
+from utils.testing import SafeTransactionTestCase
 
 User = get_user_model()
 
 
-class DemoMCPLiveServerTests(TransactionTestCase):
+class DemoMCPLiveServerTests(SafeTransactionTestCase):
     """Start a real uvicorn mcp_asgi process against Django's temp test DB and call it over HTTP."""
 
     def test_registered_demo_mcp_is_immediately_available_over_http(self):

@@ -200,7 +200,9 @@ describe('agent-center MCP Hub 列表、详情与统一配置', () => {
     expect(modal.props('selectedDomains').map((d: MCPDomainInfo) => d.domain_key)).toEqual(['demo']);
     const singleJson = JSON.parse(modal.find('.config-preview').text());
     expect(Object.keys(singleJson.mcpServers)).toEqual(['demo']);
-    expect(singleJson.mcpServers.demo.url).toBe(`${window.location.origin}/mcp/demo`);
+    expect(singleJson.mcpServers.demo.url).toBe(
+      `${window.location.protocol}//${window.location.hostname}:8011/mcp/demo`,
+    );
     expect(singleJson.mcpServers.demo.headers.Authorization).toBe('Api-Key plain-pk-first');
 
     // 弹窗内不再提供 MCP 选择，关闭后通过表头全选两个 MCP，并切换 Key 复制

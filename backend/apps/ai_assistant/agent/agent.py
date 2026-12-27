@@ -1,12 +1,8 @@
 from google.adk.agents import Agent
 from google.adk.models.lite_llm import LiteLlm
 
-from apps.mcp_gateway.tools import list_mcp_app_methods, list_mcp_apps
 from apps.skill_hub.agent import create_skill_hub_agent
 from apps.system_setting.services import EffectiveModelConfig
-
-from .tools.knowledge import knowledge_search, list_knowledge_bases
-
 
 def get_server_status(server_name: str) -> dict:
     """查询一台内网服务器的运行状态（演示用 mock 数据）。
@@ -32,7 +28,7 @@ def get_server_status(server_name: str) -> dict:
     )
 
 
-def create_agent(config: EffectiveModelConfig) -> Agent:
+def create_agent(config: EffectiveModelConfig, extra_tools: list | None = None) -> Agent:
     """Create an agent bound to one request's model configuration snapshot."""
 
     model_options = {**config.extra_config, **config.parameters}
@@ -59,14 +55,13 @@ def create_agent(config: EffectiveModelConfig) -> Agent:
             "必须转交 skill_hub_assistant 子 Agent 处理，不要自行编造 Skill 或安装信息。\n"
             "当用户询问平台有哪些 MCP 应用/MCP 服务，或某个 MCP 应用有哪些方法时，"
             "先调用 list_mcp_apps 获取应用列表（domain_key），"
-            "再按需调用 list_mcp_app_methods 查询对应应用的方法名称和描述，不得编造。"
+            "再按需调用 list_mcp_app_methods 查询对应应用的方法名称和描述，不得编造。\n"
+            "工具列表中若包含 add_numbers、echo_context 或演示环境组件状态工具，"
+            "用户提出对应需求时应直接调用执行并依据返回结果回答，不要只口述调用方法。"
         ),
         tools=[
             get_server_status,
-            list_knowledge_bases,
-            knowledge_search,
-            list_mcp_apps,
-            list_mcp_app_methods,
+            *(extra_tools or []),
         ],
         sub_agents=[create_skill_hub_agent(model)],
     )
