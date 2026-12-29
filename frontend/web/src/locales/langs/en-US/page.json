@@ -16,6 +16,7 @@
     "workspace": "Workspace"
   },
   "aiAssistant": "AI Assistant",
+  "aiAssistantBackToBottom": "Back to bottom",
   "ciCenter": "CI Center",
   "aiCodeReview": "AI Code Review",
   "aiCodeReviewPage": {
@@ -147,6 +148,82 @@
       "noApiKeyTip": "No usable API key under your account. Click \"Manage API Keys\" to create one.",
       "keySourceHint": "Authorization: Api-Key is generated from the selected key. The plaintext key is only used locally in your browser.",
       "generateConfig": "Generate Config"
+    }
+  },
+  "memory": {
+    "title": "Shared Memory",
+    "description": "Curate operational experience, troubleshooting notes and project conventions with manual vectorization.",
+    "create": "New Memory",
+    "refresh": "Refresh",
+    "generalPlatform": "General",
+    "editingBadge": "Editing",
+    "editingByTip": "Currently being edited by {user}; other users can view only",
+    "searchPlaceholder": "Search title or content, press Enter",
+    "tagFilterPlaceholder": "Filter by exact tag",
+    "platformFilterPlaceholder": "Filter by platform/host",
+    "statusPlaceholder": "Vectorization status",
+    "mineOnly": "Mine only",
+    "search": "Filter",
+    "status": {
+      "pending": "Pending",
+      "processing": "Vectorizing",
+      "ready": "Vectorized",
+      "failed": "Failed"
+    },
+    "columns": {
+      "title": "Title",
+      "tags": "Tags",
+      "platform": "Platform",
+      "status": "Vectorization",
+      "version": "Version / Chunks",
+      "updatedAt": "Updated At",
+      "actions": "Actions"
+    },
+    "actions": {
+      "view": "View",
+      "edit": "Edit",
+      "vectorize": "Vectorize",
+      "reVectorize": "Re-vectorize",
+      "delete": "Delete",
+      "close": "Close",
+      "cancel": "Cancel",
+      "save": "Save"
+    },
+    "table": {
+      "versionDetail": "Active v{active} · {chunks} chunks",
+      "empty": "No shared memories yet. Click New Memory to create one."
+    },
+    "form": {
+      "createTitle": "New Memory",
+      "editTitle": "Edit Memory",
+      "titleLabel": "Title",
+      "titlePlaceholder": "e.g. Production Postgres Slow Query Runbook",
+      "platformLabel": "Platform / Host",
+      "platformPlaceholder": "Leave empty for general; or host name like prod-db-01",
+      "tagsLabel": "Tags",
+      "tagsPlaceholder": "Type and press Enter to add tags (up to 20)",
+      "contentLabel": "Content (Markdown)",
+      "contentPlaceholder": "Describe context, troubleshooting steps, conclusions and caveats...",
+      "titleRequired": "Please enter a title",
+      "titleMax": "Title must be at most 200 characters",
+      "contentRequired": "Please enter content",
+      "tagsMax": "At most 20 tags, each at most 50 characters"
+    },
+    "detail": {
+      "versionInfo": "Version",
+      "activeVersion": "Active Version",
+      "chunkCount": "Chunks",
+      "owner": "Owner",
+      "updatedAt": "Updated At",
+      "failedTip": "Last vectorization failed. Click Vectorize to retry."
+    },
+    "messages": {
+      "saveSuccess": "Memory saved",
+      "vectorizeDispatched": "Vectorization task dispatched",
+      "deleteTitle": "Delete Shared Memory",
+      "deleteContent": "Delete memory \"{title}\"? Its vector chunks will also be deleted.",
+      "deleteSuccess": "Memory deleted",
+      "editLockLostTip": "Your editing session lock is no longer valid (expired or released). Please copy your draft text, close this dialog, and click Edit again to continue."
     }
   }
 }

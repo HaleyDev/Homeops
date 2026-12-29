@@ -49,7 +49,14 @@ dev_plane/
 | 系统设置 | [审计日志](system-setting/setting-audit.md) | 未开始 | P2 | M4（12-21 ~ 01-31） |
 | 日志中心 | [日志检索与采集](logcenter/log-collect.md) | 未开始 | P1 | M4（12-21 ~ 01-31） |
 | 基础设施 | [CI/CD 流水线](infra/infra-cicd.md) | 进行中 | P1 | M1（09-01 ~ 10-09） |
-| 共享记忆 | [共享记忆 MCP 服务](memory/shared-memory-mcp.md) | 未开始 | P1 | M4（2026-12-24 ~ 2026-12-31） |
+| 共享记忆 | [共享记忆 Web 管理与手动向量化](memory/memory-web-management.md)（Feature `memory-web-management`） | 进行中 | P1 | M4（2026-12-29 ~ 2026-12-31） |
+| 共享记忆 | [共享记忆服务（MCP + 本地工具）总览](memory/shared-memory-mcp.md)（父 Feature `shared-memory-mcp`） | 未开始 | P1 | M4（2026-12-27 ~ 2026-12-31） |
+| 共享记忆 | [App 骨架与双表模型迁移](memory/memory-model-setup.md)（shared-memory-mcp 子项 1） | 已完成 | P1 | M4（2026-12-27 ~ 2026-12-31） |
+| 共享记忆 | [共享记忆核心 Service](memory/memory-core-services.md)（shared-memory-mcp 子项 2） | 未开始 | P1 | M4（2026-12-27 ~ 2026-12-31） |
+| 共享记忆 | [Celery 异步向量化与分块原子替换](memory/memory-vectorization-task.md)（shared-memory-mcp 子项 3） | 未开始 | P1 | M4（2026-12-27 ~ 2026-12-31） |
+| 共享记忆 | [memory MCP 子应用与网关挂载](memory/memory-mcp-domain.md)（shared-memory-mcp 子项 4） | 未开始 | P1 | M4（2026-12-27 ~ 2026-12-31） |
+| 共享记忆 | [内置助手本地方法工具接入](memory/memory-assistant-local-tools.md)（shared-memory-mcp 子项 5） | 未开始 | P1 | M4（2026-12-27 ~ 2026-12-31） |
+| 共享记忆 | [端到端测试、文档同步与验收](memory/memory-tests-acceptance.md)（shared-memory-mcp 子项 6） | 未开始 | P1 | M4（2026-12-27 ~ 2026-12-31） |
 
 ## 总预览
 

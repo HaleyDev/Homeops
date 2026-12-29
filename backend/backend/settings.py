@@ -14,6 +14,7 @@ import os
 import sys
 from datetime import timedelta
 from pathlib import Path
+from urllib.parse import urlsplit, urlunsplit
 
 import structlog
 
@@ -59,6 +60,7 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'django.contrib.postgres',
     # 第三方应用
     'rest_framework',
     'rest_framework_api_key',
@@ -74,6 +76,7 @@ INSTALLED_APPS = [
     'apps.skill_hub',
     'apps.mcp_gateway',
     'apps.demo_app',
+    'apps.memory',
 ]
 AUTH_USER_MODEL = 'accounts.User'
 
@@ -228,6 +231,7 @@ CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
 CELERY_TASK_ROUTES = {
     'knowledge.document.vectorize': {'queue': 'knowledge'},
     'knowledge.document.recover_stale': {'queue': 'knowledge'},
+    'memory.document.vectorize': {'queue': 'knowledge'},
 }
 CELERY_BROKER_TRANSPORT_OPTIONS = {'visibility_timeout': 3600}
 CELERY_BEAT_SCHEDULE = {
@@ -283,6 +287,31 @@ KNOWLEDGE_PROCESSING_STALE_SECONDS = int(
     os.environ.get('KNOWLEDGE_PROCESSING_STALE_SECONDS', 2160)
 )
 KNOWLEDGE_UPLOADED_STALE_SECONDS = 300
+
+# Shared Memory：正文长度、分块与手动向量化任务参数（向量维度沿用全局 2048 约束）。
+MEMORY_MAX_CONTENT_CHARS = int(os.environ.get('MEMORY_MAX_CONTENT_CHARS', 200000))
+MEMORY_CHUNK_SIZE = int(os.environ.get('MEMORY_CHUNK_SIZE', KNOWLEDGE_CHUNK_SIZE))
+MEMORY_CHUNK_OVERLAP = int(
+    os.environ.get('MEMORY_CHUNK_OVERLAP', KNOWLEDGE_CHUNK_OVERLAP)
+)
+MEMORY_MAX_CHUNKS = int(os.environ.get('MEMORY_MAX_CHUNKS', 2000))
+MEMORY_EMBEDDING_BATCH_SIZE = int(
+    os.environ.get('MEMORY_EMBEDDING_BATCH_SIZE', KNOWLEDGE_EMBEDDING_BATCH_SIZE)
+)
+MEMORY_TASK_SOFT_TIME_LIMIT = int(
+    os.environ.get('MEMORY_TASK_SOFT_TIME_LIMIT', KNOWLEDGE_TASK_SOFT_TIME_LIMIT)
+)
+MEMORY_TASK_TIME_LIMIT = int(
+    os.environ.get('MEMORY_TASK_TIME_LIMIT', KNOWLEDGE_TASK_TIME_LIMIT)
+)
+MEMORY_EDIT_LOCK_TTL_SECONDS = int(
+    os.environ.get('MEMORY_EDIT_LOCK_TTL_SECONDS', 60)
+)
+MEMORY_EDIT_LOCK_REDIS_URL = os.environ.get('MEMORY_EDIT_LOCK_REDIS_URL', '')
+if not MEMORY_EDIT_LOCK_REDIS_URL:
+    MEMORY_EDIT_LOCK_REDIS_URL = urlunsplit(
+        urlsplit(CELERY_BROKER_URL)._replace(path='/2')
+    )
 
 
 # Skill Hub：规范化 ZIP 的存储根目录（只有 backend 挂载，CELERY 不参与）。

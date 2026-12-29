@@ -2,7 +2,7 @@
   "project": "Homeops",
   "description": "Homeops 一站式运维平台功能清单与开发计划",
   "version": "1.0.0",
-  "updatedAt": "2026-12-23",
+  "updatedAt": "2026-12-29",
   "statusLegend": {
     "done": "已完成",
     "in_progress": "进行中",
@@ -347,23 +347,36 @@
     {
       "id": "memory",
       "name": "共享记忆",
-      "code": "backend/memory + system_setting MCPServerConfig + ai_assistant MCP",
-      "description": "以独立 MCP Server（Streamable HTTP）暴露的文档型共享记忆，以及系统设置可视化配置 MCP 并供内置助手接入。",
+      "code": "backend/apps/memory + 前端 views/memory + homeops-mcp (/mcp/memory，后续) + ai_assistant 本地工具（后续）",
+      "description": "文档型共享记忆底座：PG 存正文 + pgvector 存生效分块；先落地 Web REST 与手动向量化页面，再接入统一 /mcp/memory 与内置助手本地工具。",
       "features": [
         {
+          "id": "memory-web-management",
+          "name": "共享记忆 Web 管理与手动向量化",
+          "status": "done",
+          "priority": "P1",
+          "subFeatures": [
+            { "name": "双表模型（tags/platform/pending 状态）与 makemigrations 迁移文件", "status": "done" },
+            { "name": "REST API（/api/memories CRUD + vectorize 手动触发）与 Celery 原子分块向量化", "status": "done" },
+            { "name": "前端共享记忆页面（列表/筛选/新建/编辑/详情/手动向量化/删除）与双语文案（已浏览器联调验收）", "status": "done" },
+            { "name": "Redis 独占编辑锁（TTL+心跳续期、lock_token 保存、互斥与锁失效提示）", "status": "done" }
+          ],
+          "plan": { "milestone": "M4 平台增强", "start": "2026-12-29", "end": "2026-12-31", "owner": "backend" }
+        },
+        {
           "id": "shared-memory-mcp",
-          "name": "共享记忆 MCP 服务",
+          "name": "共享记忆服务（MCP + 本地工具）",
           "status": "todo",
           "priority": "P1",
           "subFeatures": [
-            { "name": "memory 双表模型与迁移生成", "status": "todo" },
-            { "name": "共享记忆 Service（Redis 写锁、base_version 冲突与检索）", "status": "todo" },
-            { "name": "Celery 异步向量化与分块原子替换", "status": "todo" },
-            { "name": "Streamable HTTP MCP Server 与独立 memory-mcp 容器（仅 Api-Key）", "status": "todo" },
-            { "name": "MCPServerConfig 后端接口与前端 MCP 配置页", "status": "todo" },
-            { "name": "homeops_assistant McpToolset 接入与测试验收", "status": "todo" }
+            { "name": "apps.memory App、双表模型（tags 列表 + platform 字段）与 makemigrations 迁移文件", "status": "done" },
+            { "name": "共享记忆 Service（参数/密钥校验、Redis 写锁、base_version 冲突、向量检索）", "status": "todo" },
+            { "name": "Celery 异步向量化与分块原子替换（复用 knowledge 队列）", "status": "todo" },
+            { "name": "memory MCP 子应用注册（/mcp/memory）与网关联调", "status": "todo" },
+            { "name": "homeops_assistant 本地方法工具接入（build_memory_tools）", "status": "todo" },
+            { "name": "端到端测试、文档状态同步与验收", "status": "todo" }
           ],
-          "plan": { "milestone": "M4 平台增强", "start": "2026-12-24", "end": "2026-12-31", "owner": "backend + frontend" }
+          "plan": { "milestone": "M4 平台增强", "start": "2026-12-27", "end": "2026-12-31", "owner": "backend" }
         }
       ]
     }

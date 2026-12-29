@@ -36,6 +36,15 @@ const routes: RouteRecordRaw[] = [
           title: $t('page.skillHub'),
         },
       },
+      {
+        name: 'SharedMemory',
+        path: 'memory',
+        component: () => import('#/views/memory/index.vue'),
+        meta: {
+          icon: 'lucide:brain',
+          title: $t('page.memory.title'),
+        },
+      },
     ],
   },
 ];
