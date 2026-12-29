@@ -152,9 +152,11 @@
   },
   "memory": {
     "title": "共享记忆",
+    "listTitle": "记忆列表",
     "description": "沉淀运维经验、排障记录与项目约定，支持手动触发分块向量化。",
     "create": "新建记忆",
     "refresh": "刷新",
+    "resetFilters": "重置筛选",
     "generalPlatform": "通用",
     "editingBadge": "编辑中",
     "editingByTip": "正在由 {user} 编辑，其他用户仅可查看",
@@ -174,6 +176,7 @@
       "title": "标题",
       "tags": "标签",
       "platform": "平台",
+      "platformOwner": "平台 / 归属",
       "status": "向量化状态",
       "version": "版本 / 分块",
       "updatedAt": "更新时间",
@@ -191,7 +194,8 @@
     },
     "table": {
       "versionDetail": "生效 v{active} · {chunks} 块",
-      "empty": "暂无共享记忆，点击右上角新建第一条记忆"
+      "empty": "暂无共享记忆，点击右上角新建第一条记忆",
+      "noMatch": "没有符合当前筛选条件的共享记忆"
     },
     "form": {
       "createTitle": "新建记忆",

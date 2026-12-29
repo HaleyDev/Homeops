@@ -373,7 +373,7 @@
             { "name": "Celery 异步向量化与分块原子替换（复用 knowledge 队列）", "status": "done" },
             { "name": "MCP 第一阶段外部 4 工具（search 整篇返回/get/create/update、自动向量化、权限与编辑锁避让、真实协议 E2E）", "status": "done" },
             { "name": "写安全补充：密钥正则拦截（base_version 乐观锁已明确不做）", "status": "todo" },
-            { "name": "homeops_assistant 本地方法工具接入（build_memory_tools，后续阶段）", "status": "todo" },
+            { "name": "homeops_assistant 内置共享记忆子 Agent（memory_assistant）本地工具接入（ToolContext 绑定用户）", "status": "done" },
             { "name": "delete_memory MCP 工具与后续阶段端到端验收（待用户确认范围）", "status": "todo" }
           ],
           "plan": { "milestone": "M4 平台增强", "start": "2026-12-27", "end": "2026-12-31", "owner": "backend" }

@@ -135,6 +135,7 @@ class PerTurnRunnerTests(SimpleTestCase):
         self.assertIn("Text model is not configured. Contact an administrator.", frames[1])
         self.assertEqual(len(frames), 2)
 
+    @patch("apps.ai_assistant.agent.agent.create_memory_agent")
     @patch("apps.ai_assistant.agent.agent.create_skill_hub_agent")
     @patch("apps.ai_assistant.agent.agent.Agent")
     @patch("apps.ai_assistant.agent.agent.LiteLlm")
@@ -143,6 +144,7 @@ class PerTurnRunnerTests(SimpleTestCase):
         lite_llm,
         agent_class,
         create_skill_hub_agent,
+        create_memory_agent,
     ):
         from .agent.agent import create_agent
 
@@ -168,12 +170,17 @@ class PerTurnRunnerTests(SimpleTestCase):
             agent_class.call_args.kwargs["instruction"],
         )
         create_skill_hub_agent.assert_called_once_with(lite_llm.return_value)
+        create_memory_agent.assert_called_once_with(lite_llm.return_value)
         self.assertEqual(
             agent_class.call_args.kwargs["sub_agents"],
-            [create_skill_hub_agent.return_value],
+            [create_skill_hub_agent.return_value, create_memory_agent.return_value],
         )
         self.assertIn(
             "skill_hub_assistant",
+            agent_class.call_args.kwargs["instruction"],
+        )
+        self.assertIn(
+            "memory_assistant",
             agent_class.call_args.kwargs["instruction"],
         )
 
@@ -205,6 +212,7 @@ class PerTurnRunnerTests(SimpleTestCase):
         self.assertEqual(by_name["add_numbers"](a=1.5, b=2.0)["result"], 3.5)
 
         with (
+            patch("apps.ai_assistant.agent.agent.create_memory_agent"),
             patch("apps.ai_assistant.agent.agent.create_skill_hub_agent"),
             patch("apps.ai_assistant.agent.agent.Agent") as agent_class,
             patch("apps.ai_assistant.agent.agent.LiteLlm"),

@@ -152,9 +152,11 @@
   },
   "memory": {
     "title": "Shared Memory",
+    "listTitle": "Memory List",
     "description": "Curate operational experience, troubleshooting notes and project conventions with manual vectorization.",
     "create": "New Memory",
     "refresh": "Refresh",
+    "resetFilters": "Reset filters",
     "generalPlatform": "General",
     "editingBadge": "Editing",
     "editingByTip": "Currently being edited by {user}; other users can view only",
@@ -174,6 +176,7 @@
       "title": "Title",
       "tags": "Tags",
       "platform": "Platform",
+      "platformOwner": "Platform / Owner",
       "status": "Vectorization",
       "version": "Version / Chunks",
       "updatedAt": "Updated At",
@@ -191,7 +194,8 @@
     },
     "table": {
       "versionDetail": "Active v{active} · {chunks} chunks",
-      "empty": "No shared memories yet. Click New Memory to create one."
+      "empty": "No shared memories yet. Click New Memory to create one.",
+      "noMatch": "No shared memories match the current filters"
     },
     "form": {
       "createTitle": "New Memory",

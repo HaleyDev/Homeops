@@ -1,80 +1,135 @@
 <template>
-  <div class="p-5">
-    <div class="mb-5 flex flex-wrap items-start justify-between gap-3">
+  <div class="memory-page p-5">
+    <div class="mb-6 flex flex-wrap items-start justify-between gap-4">
       <div>
         <h1 class="text-2xl font-semibold">{{ $t('page.memory.title') }}</h1>
-        <p class="text-muted-foreground mt-1 text-sm">
+        <p class="text-muted-foreground mt-2 mb-0 text-sm">
           {{ $t('page.memory.description') }}
         </p>
       </div>
-      <div class="flex gap-2">
-        <NButton :loading="loading" @click="() => loadMemories()">
-          {{ $t('page.memory.refresh') }}
-        </NButton>
-        <NButton type="primary" @click="openCreate">
-          {{ $t('page.memory.create') }}
-        </NButton>
-      </div>
+      <NButton type="primary" @click="openCreate">
+        <template #icon>
+          <IconifyIcon icon="lucide:plus" />
+        </template>
+        {{ $t('page.memory.create') }}
+      </NButton>
     </div>
 
-    <NCard size="small" class="mb-4">
-      <div class="flex flex-wrap items-center gap-3">
+    <NCard>
+      <template #header>
+        <div class="flex items-center gap-2">
+          <span>{{ $t('page.memory.listTitle') }}</span>
+          <NTag type="primary" size="small" round :bordered="false">
+            {{ total }}
+          </NTag>
+        </div>
+      </template>
+      <template #header-extra>
+        <div class="flex flex-wrap items-center gap-4">
+          <NCheckbox
+            :checked="mineOnly"
+            @update:checked="onMineChange"
+          >
+            {{ $t('page.memory.mineOnly') }}
+          </NCheckbox>
+          <NButton text size="small" :loading="loading" @click="() => loadMemories()">
+            <template #icon>
+              <IconifyIcon icon="lucide:rotate-cw" />
+            </template>
+            {{ $t('page.memory.refresh') }}
+          </NButton>
+        </div>
+      </template>
+
+      <div
+        class="mb-4 grid grid-cols-1 items-center gap-3 md:grid-cols-2 xl:grid-cols-[minmax(220px,1.6fr)_minmax(160px,1fr)_minmax(160px,1fr)_minmax(170px,1fr)_auto]"
+      >
         <NInput
           v-model:value="keyword"
           clearable
-          style="width: 280px; max-width: 100%"
           :placeholder="$t('page.memory.searchPlaceholder')"
           @keyup.enter="applyFilters"
           @clear="applyFilters"
-        />
+        >
+          <template #prefix>
+            <IconifyIcon icon="lucide:search" class="text-muted-foreground" />
+          </template>
+        </NInput>
         <NInput
           v-model:value="tagFilter"
           clearable
-          style="width: 180px; max-width: 100%"
           :placeholder="$t('page.memory.tagFilterPlaceholder')"
           @keyup.enter="applyFilters"
           @clear="applyFilters"
-        />
+        >
+          <template #prefix>
+            <IconifyIcon icon="lucide:tag" class="text-muted-foreground" />
+          </template>
+        </NInput>
         <NInput
           v-model:value="platformFilter"
           clearable
-          style="width: 180px; max-width: 100%"
           :placeholder="$t('page.memory.platformFilterPlaceholder')"
           @keyup.enter="applyFilters"
           @clear="applyFilters"
-        />
+        >
+          <template #prefix>
+            <IconifyIcon icon="lucide:monitor" class="text-muted-foreground" />
+          </template>
+        </NInput>
         <NSelect
           v-model:value="statusFilter"
           clearable
-          style="width: 170px; max-width: 100%"
           :placeholder="$t('page.memory.statusPlaceholder')"
           :options="statusOptions"
           @update:value="applyFilters"
         />
-        <NCheckbox
-          :checked="mineOnly"
-          @update:checked="onMineChange"
-        >
-          {{ $t('page.memory.mineOnly') }}
-        </NCheckbox>
-        <NButton size="small" @click="applyFilters">
-          {{ $t('page.memory.search') }}
-        </NButton>
+        <div class="flex items-center gap-2">
+          <NButton :disabled="loading" @click="applyFilters">
+            {{ $t('page.memory.search') }}
+          </NButton>
+          <NButton
+            text
+            :disabled="!hasActiveFilters || loading"
+            @click="resetFilters"
+          >
+            {{ $t('page.memory.resetFilters') }}
+          </NButton>
+        </div>
       </div>
-    </NCard>
 
-    <NDataTable
-      remote
-      :columns="columns"
-      :data="items"
-      :loading="loading"
-      :pagination="tablePagination"
-      :row-key="rowKey"
-      :bordered="false"
-      :scroll-x="1190"
-      @update:page="onPageChange"
-      @update:page-size="onPageSizeChange"
-    />
+      <NDataTable
+        remote
+        :bordered="true"
+        :single-line="true"
+        :columns="columns"
+        :data="items"
+        :loading="loading"
+        :pagination="tablePagination"
+        :row-key="rowKey"
+        :scroll-x="1050"
+        class="memory-table"
+        @update:page="onPageChange"
+        @update:page-size="onPageSizeChange"
+      >
+        <template #empty>
+          <NEmpty
+            class="py-12"
+            :description="
+              hasActiveFilters
+                ? $t('page.memory.table.noMatch')
+                : $t('page.memory.table.empty')
+            "
+          >
+            <template v-if="hasActiveFilters" #extra>
+              <NButton size="small" @click="resetFilters">
+                {{ $t('page.memory.resetFilters') }}
+              </NButton>
+            </template>
+          </NEmpty>
+        </template>
+      </NDataTable>
+    </NCard>
 
     <MemoryFormModal
       :show="formVisible"
@@ -114,15 +169,16 @@ import type {
 
 import { computed, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref } from 'vue';
 
+import { IconifyIcon } from '@vben/icons';
 import { useUserStore } from '@vben/stores';
 import {
   NButton,
   NCard,
   NCheckbox,
   NDataTable,
+  NEmpty,
   NInput,
   NSelect,
-  NSpace,
   NTag,
 } from 'naive-ui';
 
@@ -142,6 +198,7 @@ import { $t } from '#/locales';
 
 import MemoryDetailDrawer from './components/memory-detail-drawer.vue';
 import MemoryFormModal from './components/memory-form-modal.vue';
+import { getMemoryExcerpt, splitVisibleTags } from './memory-utils';
 
 const POLL_INTERVAL = 3000;
 const EDIT_LOCK_RENEW_INTERVAL = 20_000;
@@ -192,6 +249,16 @@ const tablePagination = computed<PaginationProps>(() => ({
   showSizePicker: true,
 }));
 
+const hasActiveFilters = computed(() =>
+  Boolean(
+    keyword.value.trim() ||
+      tagFilter.value.trim() ||
+      platformFilter.value.trim() ||
+      statusFilter.value ||
+      mineOnly.value,
+  ),
+);
+
 const isSuperuser = computed(() => {
   const roles = userStore.userInfo?.roles ?? userStore.userRoles ?? [];
   return roles.includes('super');
@@ -229,77 +296,150 @@ const columns = computed<DataTableColumns<MemoryDocument>>(() => [
   {
     key: 'title',
     title: $t('page.memory.columns.title'),
-    minWidth: 240,
+    minWidth: 205,
     render: (row) =>
-      h(
-        'button',
-        {
-          type: 'button',
-          class:
-            'cursor-pointer text-left font-medium text-primary hover:underline',
-          onClick: () => openDetail(row),
-        },
-        row.title,
-      ),
+      h('div', { class: 'py-0.5' }, [
+        h('div', { class: 'flex flex-wrap items-center gap-2' }, [
+          h(
+            'button',
+            {
+              type: 'button',
+              class:
+                'text-primary cursor-pointer break-words text-left text-sm font-medium hover:underline',
+              onClick: () => openDetail(row),
+            },
+            row.title,
+          ),
+          row.is_editing
+            ? h(
+                NTag,
+                {
+                  type: 'warning',
+                  size: 'small',
+                  round: true,
+                  bordered: false,
+                  title: $t('page.memory.editingByTip', {
+                    user: row.editing_by || '',
+                  }),
+                },
+                () => $t('page.memory.editingBadge'),
+              )
+            : null,
+        ]),
+        h(
+          'p',
+          {
+            class:
+              'text-muted-foreground mt-1 mb-0 line-clamp-2 text-xs leading-relaxed',
+          },
+          getMemoryExcerpt(row.content) || '—',
+        ),
+      ]),
   },
   {
     key: 'tags',
     title: $t('page.memory.columns.tags'),
-    width: 160,
-    render: (row) =>
-      row.tags.length
-        ? h(
-            NSpace,
-            { size: 4, wrap: true },
-            () =>
-              row.tags.map((tag) =>
-                h(NTag, { key: tag, size: 'small', bordered: false }, () => tag),
-              ),
-          )
-        : h('span', { class: 'text-muted-foreground' }, '-'),
+    width: 155,
+    render: (row) => {
+      if (row.tags.length === 0) {
+        return h('span', { class: 'text-muted-foreground' }, '—');
+      }
+      const { visible, hidden } = splitVisibleTags(row.tags);
+      return h(
+        'div',
+        { class: 'flex flex-wrap items-center gap-1.5' },
+        [
+          ...visible.map((tag) =>
+            h(
+              NTag,
+              { key: tag, size: 'small', round: true, bordered: false },
+              () => tag,
+            ),
+          ),
+          hidden.length > 0
+            ? h(
+                NTag,
+                {
+                  size: 'small',
+                  round: true,
+                  bordered: false,
+                  type: 'info',
+                  title: hidden.join(', '),
+                },
+                () => `+${hidden.length}`,
+              )
+            : null,
+        ],
+      );
+    },
   },
   {
     key: 'platform',
-    title: $t('page.memory.columns.platform'),
-    width: 120,
+    title: $t('page.memory.columns.platformOwner'),
+    width: 145,
     render: (row) =>
-      row.platform ||
-      h('span', { class: 'text-muted-foreground' }, $t('page.memory.generalPlatform')),
+      h('div', { class: 'flex flex-col gap-1 py-0.5' }, [
+        h('div', { class: 'flex items-center gap-1.5' }, [
+          h(IconifyIcon, {
+            icon: 'lucide:monitor',
+            class: 'text-muted-foreground shrink-0 text-xs',
+          }),
+          h(
+            'span',
+            {
+              class: row.platform
+                ? 'truncate font-mono text-xs'
+                : 'text-muted-foreground text-xs',
+              title: row.platform || undefined,
+            },
+            row.platform || $t('page.memory.generalPlatform'),
+          ),
+        ]),
+        h('div', { class: 'text-muted-foreground flex items-center gap-1.5' }, [
+          h(IconifyIcon, {
+            icon: 'lucide:user',
+            class: 'shrink-0 text-xs',
+          }),
+          h(
+            'span',
+            { class: 'truncate text-xs', title: row.owner_username },
+            row.owner_username || '-',
+          ),
+        ]),
+      ]),
   },
   {
     key: 'vectorization_status',
     title: $t('page.memory.columns.status'),
-    width: 135,
+    width: 100,
     render: (row) =>
-      h('div', { class: 'flex flex-col items-start gap-1' }, [
-        h(
-          NTag,
-          { type: statusTagType(row.vectorization_status), bordered: false },
-          () => $t(`page.memory.status.${row.vectorization_status}`),
-        ),
-        row.is_editing
-          ? h(
-              NTag,
-              {
-                type: 'warning',
-                size: 'small',
-                bordered: false,
-                title: $t('page.memory.editingByTip', {
-                  user: row.editing_by || '',
-                }),
-              },
-              () => $t('page.memory.editingBadge'),
-            )
-          : null,
-      ]),
+      h(
+        NTag,
+        {
+          type: statusTagType(row.vectorization_status),
+          size: 'small',
+          round: true,
+          bordered: false,
+          title:
+            row.vectorization_status === 'failed' ? row.error_message : undefined,
+        },
+        () => $t(`page.memory.status.${row.vectorization_status}`),
+      ),
   },
   {
     key: 'version',
     title: $t('page.memory.columns.version'),
-    width: 165,
+    width: 115,
     render: (row) =>
-      h('div', { class: 'flex flex-col' }, [
-        h('span', `v${row.version}`),
+      h('div', { class: 'flex flex-col items-start gap-1' }, [
+        h(
+          'span',
+          {
+            class:
+              'bg-muted/60 rounded-md px-1.5 py-0.5 font-mono text-xs font-medium',
+          },
+          `v${row.version}`,
+        ),
         h(
           'span',
           { class: 'text-muted-foreground text-xs' },
@@ -313,63 +453,77 @@ const columns = computed<DataTableColumns<MemoryDocument>>(() => [
   {
     key: 'updated_at',
     title: $t('page.memory.columns.updatedAt'),
-    width: 175,
-    render: (row) => formatDate(row.updated_at),
+    width: 140,
+    render: (row) =>
+      h(
+        'span',
+        { class: 'text-muted-foreground whitespace-nowrap text-xs' },
+        formatDate(row.updated_at),
+      ),
   },
   {
     key: 'actions',
     title: $t('page.memory.columns.actions'),
-    width: 215,
+    width: 190,
     fixed: 'right',
     render: (row) => {
       const manageable = canManage(row);
       const busy = row.vectorization_status === 'processing';
       const locked = row.is_editing;
-      return h(NSpace, { size: 4 }, () => [
-        h(
-          NButton,
-          { text: true, type: 'primary', size: 'small', onClick: () => openDetail(row) },
-          () => $t('page.memory.actions.view'),
-        ),
-        h(
-          NButton,
-          {
-            text: true,
-            type: 'primary',
-            size: 'small',
-            disabled: !manageable || busy || locked,
-            loading: openingEditIds.value.has(row.id),
-            onClick: () => void openEdit(row),
-          },
-          () => $t('page.memory.actions.edit'),
-        ),
-        h(
-          NButton,
-          {
-            text: true,
-            type: 'primary',
-            size: 'small',
-            disabled: !manageable || busy || locked,
-            loading: vectorizingIds.value.has(row.id),
-            onClick: () => triggerVectorize(row),
-          },
-          () =>
-            row.chunk_count > 0
-              ? $t('page.memory.actions.reVectorize')
-              : $t('page.memory.actions.vectorize'),
-        ),
-        h(
-          NButton,
-          {
-            text: true,
-            type: 'error',
-            size: 'small',
-            disabled: !manageable || locked,
-            onClick: () => confirmDelete(row),
-          },
-          () => $t('page.memory.actions.delete'),
-        ),
-      ]);
+      return h(
+        'div',
+        { class: 'flex flex-nowrap items-center gap-2 whitespace-nowrap' },
+        [
+          h(
+            NButton,
+            {
+              text: true,
+              type: 'primary',
+              size: 'small',
+              onClick: () => openDetail(row),
+            },
+            () => $t('page.memory.actions.view'),
+          ),
+          h(
+            NButton,
+            {
+              text: true,
+              type: 'primary',
+              size: 'small',
+              disabled: !manageable || busy || locked,
+              loading: openingEditIds.value.has(row.id),
+              onClick: () => void openEdit(row),
+            },
+            () => $t('page.memory.actions.edit'),
+          ),
+          h(
+            NButton,
+            {
+              text: true,
+              type: 'primary',
+              size: 'small',
+              disabled: !manageable || busy || locked,
+              loading: vectorizingIds.value.has(row.id),
+              onClick: () => triggerVectorize(row),
+            },
+            () =>
+              row.chunk_count > 0
+                ? $t('page.memory.actions.reVectorize')
+                : $t('page.memory.actions.vectorize'),
+          ),
+          h(
+            NButton,
+            {
+              text: true,
+              type: 'error',
+              size: 'small',
+              disabled: !manageable || locked,
+              onClick: () => confirmDelete(row),
+            },
+            () => $t('page.memory.actions.delete'),
+          ),
+        ],
+      );
     },
   },
 ]);
@@ -412,6 +566,15 @@ function applyFilters() {
 
 function onMineChange(value: boolean) {
   mineOnly.value = value;
+  applyFilters();
+}
+
+function resetFilters() {
+  keyword.value = '';
+  tagFilter.value = '';
+  platformFilter.value = '';
+  statusFilter.value = null;
+  mineOnly.value = false;
   applyFilters();
 }
 

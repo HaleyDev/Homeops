@@ -22,7 +22,7 @@
 > 3. 网关与容器：`homeops-mcp`（`8011`）、`backend/mcp_asgi.py`、`utils/mcp`（Api-Key 中间件、ContextVar、域自动发现与 `/mcp/<domain>` 挂载、合并 lifespan）**均已实现并在 dev 运行**；本期不再改 Compose、不新建容器，也不改 `utils/mcp`。
 > 4. 工具暴露规则：当前代码已明确改为**「注册即暴露全部候选工具，凡持有效 HomeOps Api-Key 的外部调用方均可调用」**（见 `mcp_gateway/tests.py` 中断言 `PATCH .../exposure/` 返回 404、`tests_asgi.py` 中断言全工具开放）。本期**不实现** `MCPDomainExposure` 勾选/启停拦截、不补 exposure 写接口，也不动 `mcp_gateway.0001_initial` 这张当前未被代码使用、且开发库尚未迁移的表。
 > 5. 前端：MCP 管理页已在 `frontend/web/src/views/agent-center/mcp/`（超管可见），负责域目录、方法详情与客户端 `mcpServers` 配置生成。`memory` 域注册后会自动出现在 `GET /api/mcp-gateway/domains/` 和该页面，**无需新建 `system-setting/mcp-gateway.vue` 页面**。
-> 6. 内置助手：`ai_assistant/services/chat.py` 已有 `_build_local_mcp_tools(user_id)` 统一手动挂载 `build_*_tools(user)` 本地工具；共享记忆沿用该机制（`build_memory_tools(user)`），**不走 ADK `McpToolset` HTTP 自连**。
+> 6. 内置助手：共享记忆采用独立子 Agent `memory_assistant`（在 `agent.py` 直接 `sub_agents` 挂载），本地工具通过 ADK `ToolContext.user_id` 绑定当前用户，**不改 `chat.py`、不走 ADK `McpToolset` HTTP 自连**。
 > 7. `accounts` 已抽取 `apps.accounts.services.authenticate_user_api_key` 并接入 `ApiKeyAuthMiddleware`，本期直接复用、不改 `accounts`。
 > 8. 归属字段（2026-12-29 用户确认）：只保留 `owner_user` 外键，**不设 `owner_agent_id` 字段与 `agent_id` 入参**（当前无 Agent 表，避免无约束字符串和模型乱传入参）。
 
@@ -30,7 +30,8 @@
 
 - **已完成并归档**：App 骨架与双表模型（子项 1）、Celery 异步向量化与原子替换（子项 3）、Web REST/手动向量化页面/Redis 独占编辑锁（`memory-web-management`），以及**第一阶段外部 `/mcp/memory` 4 工具**（见 [memory-mcp-tools-phase-1.md](memory-mcp-tools-phase-1.md)，设计契约以 [共享记忆 MCP 第一阶段设计](obsidian://open?vault=notes&file=homeops/shared-memory/memory-mcp-phase-1-design) 为准）。
 - **契约修正**：MCP 检索直接返回**去重整篇文档**（支持 `query` 向量 + `tags` OR/`platform` 过滤，或无 `query` 纯过滤直查），写入拆为 `create_memory` / `update_memory` 并在 MCP 保存后自动投递向量化。下文旧「3 工具 + 返回片段 + `upsert_memory`」描述仅作历史参考。
-- **剩余待办（后续阶段，待用户确认范围后排期）**：内置 `homeops_assistant` 本地工具 `build_memory_tools(user)`（子项 5）、密钥正则拦截（子项 2 残余部分）、`delete_memory` MCP 工具及后续整体验收（子项 6 剩余部分）。`base_version` 乐观锁与 `MCPDomainExposure` 勾选拦截已明确不做。
+- **内置子 Agent 已完成（2026-12-29）**：子项 5 按用户最新要求以独立子 Agent `memory_assistant` + 本地工具工厂 `build_memory_tools(user)` 落地（见 [memory-assistant-local-tools.md](memory-assistant-local-tools.md) 与 [共享记忆子 Agent 设计](obsidian://open?vault=notes&file=homeops/shared-memory/memory-assistant-subagent-design)）。
+- **剩余待办（后续阶段，待用户确认范围后排期）**：密钥正则拦截（子项 2 残余部分）、`delete_memory` MCP 工具及后续整体验收（子项 6 剩余部分）。`base_version` 乐观锁与 `MCPDomainExposure` 勾选拦截已明确不做。
 
 ## 1. 现在要做什么
 
@@ -52,8 +53,8 @@
 | 2 | [memory-core-services.md](memory-core-services.md) | **进行中**：校验、整篇 `search`/`get`、Agent `create`/`update` Service 已实现；**剩余**：密钥正则拦截（`base_version` 已明确不做） | 子项 1 |
 | 3 | [memory-vectorization-task.md](memory-vectorization-task.md) | **已完成**：`services/vectorization.py`、`tasks.py`（`memory.document.vectorize` → `knowledge` 队列）原子替换分块 | 子项 1 |
 | 4 | [memory-mcp-domain.md](memory-mcp-domain.md)（第一阶段详见 [memory-mcp-tools-phase-1.md](memory-mcp-tools-phase-1.md)） | **已完成第一阶段**：`memory/mcp/` 独立 `MCPServer` 4 工具薄壳（`search_memory`/`get_memory`/`create_memory`/`update_memory`）+ 注册 `MCPDomainDescriptor`，接入 `/mcp/memory` | 子项 2、3 |
-| 5 | [memory-assistant-local-tools.md](memory-assistant-local-tools.md) | **未开始（后续阶段）**：`memory/tools.py` `build_memory_tools(user)` 闭包工厂，挂载进 `homeops_assistant` 并补提示词 | 子项 2、3 |
-| 6 | [memory-tests-acceptance.md](memory-tests-acceptance.md) | **进行中**：第一阶段单测/ASGI/真实 HTTP E2E 已完成；**剩余**：本地工具测试、密钥正则测试与后续阶段整体验收 | 子项 1~5 |
+| 5 | [memory-assistant-local-tools.md](memory-assistant-local-tools.md) | **已完成**：`memory/tools.py` 4 个本地工具（`ToolContext.user_id` 绑定用户）+ 独立子 Agent `memory_assistant` 在 `agent.py` 直接挂载（`chat.py` 零改动） | 子项 2、3 |
+| 6 | [memory-tests-acceptance.md](memory-tests-acceptance.md) | **进行中**：第一阶段单测/ASGI/HTTP E2E 与本地子 Agent 单测/对话 E2E 已完成；**剩余**：密钥正则测试与后续阶段整体验收（含 `delete_memory` 待确认） | 子项 1~5 |
 
 ## 3. 交付内容与验收标准
 

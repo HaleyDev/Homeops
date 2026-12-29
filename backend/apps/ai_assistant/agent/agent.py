@@ -1,6 +1,7 @@
 from google.adk.agents import Agent
 from google.adk.models.lite_llm import LiteLlm
 
+from apps.memory.agent import create_memory_agent
 from apps.skill_hub.agent import create_skill_hub_agent
 from apps.system_setting.services import EffectiveModelConfig
 
@@ -53,6 +54,10 @@ def create_agent(config: EffectiveModelConfig, extra_tools: list | None = None) 
             "回答时应保留文档名称等来源信息。\n"
             "当用户查询 Skill Hub 中有哪些 Skill，或要求生成 Skill 下载、安装提示语时，"
             "必须转交 skill_hub_assistant 子 Agent 处理，不要自行编造 Skill 或安装信息。\n"
+            "当用户询问共享记忆里保存的历史排障经验、运维手册、机器/平台注意事项、"
+            "团队约定或运维规范，或要求把经验、手册、结论写入或更新到共享记忆时，"
+            "必须转交 memory_assistant 子 Agent 处理，不要自行编造共享记忆内容，"
+            "也不要在未转交的情况下声称已查询或已写入共享记忆。\n"
             "当用户询问平台有哪些 MCP 应用/MCP 服务，或某个 MCP 应用有哪些方法时，"
             "先调用 list_mcp_apps 获取应用列表（domain_key），"
             "再按需调用 list_mcp_app_methods 查询对应应用的方法名称和描述，不得编造。\n"
@@ -63,5 +68,8 @@ def create_agent(config: EffectiveModelConfig, extra_tools: list | None = None) 
             get_server_status,
             *(extra_tools or []),
         ],
-        sub_agents=[create_skill_hub_agent(model)],
+        sub_agents=[
+            create_skill_hub_agent(model),
+            create_memory_agent(model),
+        ],
     )

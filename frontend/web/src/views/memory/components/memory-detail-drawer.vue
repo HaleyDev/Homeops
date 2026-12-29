@@ -10,6 +10,7 @@
         <div class="mb-4 flex flex-wrap items-center gap-3 text-sm">
           <NTag
             :type="statusTagType(memory.vectorization_status)"
+            round
             :bordered="false"
           >
             {{ $t(`page.memory.status.${memory.vectorization_status}`) }}
@@ -17,6 +18,7 @@
           <NTag
             v-if="memory.is_editing"
             type="warning"
+            round
             :bordered="false"
             :title="$t('page.memory.editingByTip', { user: memory.editing_by || '' })"
           >
@@ -54,6 +56,7 @@
               v-for="tag in memory.tags"
               :key="tag"
               size="small"
+              round
               :bordered="false"
             >
               {{ tag }}
