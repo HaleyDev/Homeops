@@ -31,6 +31,52 @@ def create_memory_document(*, user, validated_data):
         )
 
 
+def can_manage_memory(user, document):
+    return bool(
+        user
+        and getattr(user, 'is_authenticated', True)
+        and (user.is_superuser or document.owner_user_id == user.id)
+    )
+
+
+def update_document_fields(current, validated_data):
+    update_fields = ['updated_at']
+    content_changed = False
+
+    if 'title' in validated_data:
+        current.title = validated_data['title']
+        update_fields.append('title')
+    if 'tags' in validated_data and validated_data['tags'] is not None:
+        current.tags = validated_data['tags']
+        update_fields.append('tags')
+    if 'platform' in validated_data and validated_data['platform'] is not None:
+        current.platform = validated_data['platform']
+        update_fields.append('platform')
+
+    new_content = validated_data.get('content')
+    if new_content is not None and new_content != current.content:
+        content_changed = True
+        current.content = new_content
+        current.content_hash = compute_content_hash(new_content)
+        current.version += 1
+        current.vectorization_status = (
+            MemoryDocument.VectorizationStatus.PENDING
+        )
+        current.error_message = ''
+        update_fields.extend(
+            (
+                'content',
+                'content_hash',
+                'version',
+                'vectorization_status',
+                'error_message',
+            )
+        )
+
+    current.save(update_fields=update_fields)
+    return content_changed
+
+
 def update_memory_document(*, document, validated_data, lock_token=None):
     if not verify_edit_lock(document_id=document.pk, token=lock_token):
         raise MemoryEditLockConflict(
@@ -43,38 +89,7 @@ def update_memory_document(*, document, validated_data, lock_token=None):
             raise MemoryEditLockConflict(
                 'Memory is currently being vectorized and cannot be edited. Please try again after vectorization finishes.'
             )
-        update_fields = ['updated_at']
-
-        if 'title' in validated_data:
-            current.title = validated_data['title']
-            update_fields.append('title')
-        if 'tags' in validated_data and validated_data['tags'] is not None:
-            current.tags = validated_data['tags']
-            update_fields.append('tags')
-        if 'platform' in validated_data and validated_data['platform'] is not None:
-            current.platform = validated_data['platform']
-            update_fields.append('platform')
-
-        new_content = validated_data.get('content')
-        if new_content is not None and new_content != current.content:
-            current.content = new_content
-            current.content_hash = compute_content_hash(new_content)
-            current.version += 1
-            current.vectorization_status = (
-                MemoryDocument.VectorizationStatus.PENDING
-            )
-            current.error_message = ''
-            update_fields.extend(
-                (
-                    'content',
-                    'content_hash',
-                    'version',
-                    'vectorization_status',
-                    'error_message',
-                )
-            )
-
-        current.save(update_fields=update_fields)
+        update_document_fields(current, validated_data)
 
     release_edit_lock(document_id=document.pk, token=lock_token)
     return current

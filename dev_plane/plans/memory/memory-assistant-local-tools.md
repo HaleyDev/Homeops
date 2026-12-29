@@ -4,7 +4,7 @@
 | --- | --- |
 | Feature ID | `shared-memory-mcp`（子 Feature：内置助手接入） |
 | 所属模块 | 共享记忆（`backend/apps/memory/tools.py`）+ `ai_assistant`（`services/chat.py`、`agent/agent.py`） |
-| 状态 / 优先级 | 未开始 / P1 |
+| 状态 / 优先级 | 未开始 / P1（推迟到后续阶段：MCP 第一阶段已就绪 `services` 包入口 `search_memory_documents` / `get_memory_documents` / `create_memory_for_agent` / `update_memory_for_agent`，可直接被 `build_memory_tools(user)` 复用） |
 | 里程碑 | M4 平台增强：2026-12-27 ~ 2026-12-31 |
 | 涉及范围 | 新增 `build_memory_tools(user)`；在 `_build_local_mcp_tools` 按开关挂载；`agent.py` 的 instruction 追加记忆读写与安全规则 |
 | 前置依赖 | 子项 2 Service 公开入口、子项 3 异步向量化 |

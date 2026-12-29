@@ -4,7 +4,7 @@
 | --- | --- |
 | Feature ID | `shared-memory-mcp`（模块 `memory`，下分 6 个子项计划） |
 | 所属模块 | 共享记忆（新增 `backend/apps/memory`，联动 `ai_assistant`、复用 `mcp_gateway` / `utils/mcp` / `accounts` / `knowledge`） |
-| 状态 / 优先级 | 未开始 / P1（第一期设计 `Confirmed`，记忆业务代码尚未实现） |
+| 状态 / 优先级 | 进行中 / P1（第一阶段外部 `/mcp/memory` 4 工具、Web 管理与手动向量化已验收完成；内置助手本地工具与写安全补充等留后续阶段） |
 | 里程碑 | M4 平台增强：2026-12-27 ~ 2026-12-31 |
 | 涉及范围 | 新增 `backend/apps/memory/`；修改 `backend/backend/settings.py`；在 `ai_assistant/services/chat.py` 与 `agent/agent.py` 挂载本地工具与提示词；测试与 Obsidian 文档同步 |
 | 前置依赖 | `homeops-mcp` 容器、`mcp_asgi.py`、`utils/mcp` 注册与鉴权、`MCP Hub` 前端页、`UserApiKey` 共用校验函数均已落地；`knowledge` 的 `split_text` / `OpenAICompatibleEmbedder` 可复用；Embedding 模型需在 `system_setting` 配好 |
@@ -26,6 +26,12 @@
 > 7. `accounts` 已抽取 `apps.accounts.services.authenticate_user_api_key` 并接入 `ApiKeyAuthMiddleware`，本期直接复用、不改 `accounts`。
 > 8. 归属字段（2026-12-29 用户确认）：只保留 `owner_user` 外键，**不设 `owner_agent_id` 字段与 `agent_id` 入参**（当前无 Agent 表，避免无约束字符串和模型乱传入参）。
 
+## 0. 进度快照（2026-12-29 更新）
+
+- **已完成并归档**：App 骨架与双表模型（子项 1）、Celery 异步向量化与原子替换（子项 3）、Web REST/手动向量化页面/Redis 独占编辑锁（`memory-web-management`），以及**第一阶段外部 `/mcp/memory` 4 工具**（见 [memory-mcp-tools-phase-1.md](memory-mcp-tools-phase-1.md)，设计契约以 [共享记忆 MCP 第一阶段设计](obsidian://open?vault=notes&file=homeops/shared-memory/memory-mcp-phase-1-design) 为准）。
+- **契约修正**：MCP 检索直接返回**去重整篇文档**（支持 `query` 向量 + `tags` OR/`platform` 过滤，或无 `query` 纯过滤直查），写入拆为 `create_memory` / `update_memory` 并在 MCP 保存后自动投递向量化。下文旧「3 工具 + 返回片段 + `upsert_memory`」描述仅作历史参考。
+- **剩余待办（后续阶段，待用户确认范围后排期）**：内置 `homeops_assistant` 本地工具 `build_memory_tools(user)`（子项 5）、密钥正则拦截（子项 2 残余部分）、`delete_memory` MCP 工具及后续整体验收（子项 6 剩余部分）。`base_version` 乐观锁与 `MCPDomainExposure` 勾选拦截已明确不做。
+
 ## 1. 现在要做什么
 
 落地第一期共享记忆底座：一篇记忆是一份可持续更新的 Markdown 文档，正文直接存 PostgreSQL，分块向量异步计算并原子切换生效版本；外部 Agent 通过统一 `homeops-mcp` 的 `/mcp/memory`（仅 `Authorization: Api-Key`）调用 3 个工具，内置 `homeops_assistant` 通过本地 Python 闭包直调同一 Service。
@@ -43,11 +49,11 @@
 | 子项 | 子计划文档 | 核心产出 | 依赖 |
 | --- | --- | --- | --- |
 | 1 | [memory-model-setup.md](memory-model-setup.md) | `apps.memory` 骨架、`MEMORY_*` settings、双表 Model、`makemigrations` 生成迁移（不执行 `migrate`） | 无 |
-| 2 | [memory-core-services.md](memory-core-services.md) | `services/`（校验、密钥正则、`upsert`/`search`/`get`）、`permissions.py` 占位收口 | 子项 1 |
-| 3 | [memory-vectorization-task.md](memory-vectorization-task.md) | `services/vectorization.py`、`tasks.py`（`memory.document.vectorize` → `knowledge` 队列）原子替换分块 | 子项 2 |
-| 4 | [memory-mcp-domain.md](memory-mcp-domain.md) | `memory/mcp/` 独立 `MCPServer` 3 工具薄壳 + 注册 `MCPDomainDescriptor`，接入 `/mcp/memory` | 子项 2、3 |
-| 5 | [memory-assistant-local-tools.md](memory-assistant-local-tools.md) | `memory/tools.py` `build_memory_tools(user)` 闭包工厂，挂载进 `homeops_assistant` 并补提示词 | 子项 2、3 |
-| 6 | [memory-tests-acceptance.md](memory-tests-acceptance.md) | 单元/并发/传输端到端测试、`check`、文档状态同步与验收 | 子项 1~5 |
+| 2 | [memory-core-services.md](memory-core-services.md) | **进行中**：校验、整篇 `search`/`get`、Agent `create`/`update` Service 已实现；**剩余**：密钥正则拦截（`base_version` 已明确不做） | 子项 1 |
+| 3 | [memory-vectorization-task.md](memory-vectorization-task.md) | **已完成**：`services/vectorization.py`、`tasks.py`（`memory.document.vectorize` → `knowledge` 队列）原子替换分块 | 子项 1 |
+| 4 | [memory-mcp-domain.md](memory-mcp-domain.md)（第一阶段详见 [memory-mcp-tools-phase-1.md](memory-mcp-tools-phase-1.md)） | **已完成第一阶段**：`memory/mcp/` 独立 `MCPServer` 4 工具薄壳（`search_memory`/`get_memory`/`create_memory`/`update_memory`）+ 注册 `MCPDomainDescriptor`，接入 `/mcp/memory` | 子项 2、3 |
+| 5 | [memory-assistant-local-tools.md](memory-assistant-local-tools.md) | **未开始（后续阶段）**：`memory/tools.py` `build_memory_tools(user)` 闭包工厂，挂载进 `homeops_assistant` 并补提示词 | 子项 2、3 |
+| 6 | [memory-tests-acceptance.md](memory-tests-acceptance.md) | **进行中**：第一阶段单测/ASGI/真实 HTTP E2E 已完成；**剩余**：本地工具测试、密钥正则测试与后续阶段整体验收 | 子项 1~5 |
 
 ## 3. 交付内容与验收标准
 

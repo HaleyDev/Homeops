@@ -2,6 +2,10 @@ from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
 
+from ..services.documents import can_manage_memory
+
+__all__ = ['MemoryPagination', 'can_manage_memory']
+
 
 class MemoryPagination(PageNumberPagination):
     page_size = 20
@@ -41,11 +45,3 @@ class MemoryPagination(PageNumberPagination):
                 'page_size': self.get_page_size(self.request),
             }
         )
-
-
-def can_manage_memory(user, document):
-    return bool(
-        user
-        and user.is_authenticated
-        and (user.is_superuser or document.owner_user_id == user.id)
-    )

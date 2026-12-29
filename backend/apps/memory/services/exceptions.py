@@ -35,3 +35,10 @@ class MemoryEditLockUnavailable(_EnglishPayloadException):
     status_code = status.HTTP_503_SERVICE_UNAVAILABLE
     default_detail = 'Memory edit lock service is temporarily unavailable. Please retry.'
     default_code = 'memory_edit_lock_unavailable'
+
+
+class MemoryServiceError(Exception):
+    def __init__(self, message, code='memory_invalid_parameter'):
+        super().__init__(message)
+        self.message = message
+        self.code = code

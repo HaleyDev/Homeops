@@ -4,7 +4,7 @@
 | --- | --- |
 | Feature ID | `shared-memory-mcp`（子 Feature：MCP 域接入） |
 | 所属模块 | 共享记忆（`backend/apps/memory/mcp/`），复用现有 `homeops-mcp` 容器与 `mcp_asgi.py` |
-| 状态 / 优先级 | 未开始 / P1 |
+| 状态 / 优先级 | 已完成 / P1（2026-12-29 第一阶段 4 个外部工具已实现并通过验收，详见 [memory-mcp-tools-phase-1.md](memory-mcp-tools-phase-1.md)；后续 `delete_memory` 工具另列待办） |
 | 里程碑 | M4 平台增强：2026-12-27 ~ 2026-12-31 |
 | 涉及范围 | 新建 `memory/mcp/__init__.py`、`memory/mcp/server.py`；联调现有 `GET /api/mcp-gateway/domains/` 与前端 `agent-center/mcp` 页；必要时 dev 重启 `homeops-mcp`（不触发 `migrate`） |
 | 前置依赖 | 子项 2 Service 公开入口（子项 3 向量化由 Service `on_commit` 触发） |

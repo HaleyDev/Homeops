@@ -4,7 +4,7 @@
 | --- | --- |
 | Feature ID | `shared-memory-mcp`（子 Feature：核心 Service） |
 | 所属模块 | 共享记忆（`backend/apps/memory/services/`、`permissions.py`） |
-| 状态 / 优先级 | 未开始 / P1 |
+| 状态 / 优先级 | 进行中 / P1（基础校验、CRUD 复用、整篇检索与写服务已实现；密钥正则拦截留待后续阶段；`base_version` 乐观锁经用户确认不做） |
 | 里程碑 | M4 平台增强：2026-12-27 ~ 2026-12-31 |
 | 涉及范围 | `services/`（`exceptions.py`、`validation.py`、`upsert.py`/`write.py`、`retrieval.py` 或 `read.py`，`__init__.py` 统一导出）、`permissions.py`；与 Celery 投递函数的接口约定 |
 | 前置依赖 | 子项 1（模型与 `MEMORY_*` settings）；`knowledge` `split_text`/`OpenAICompatibleEmbedder` 与 `system_setting.get_effective_model_config` 可复用 |

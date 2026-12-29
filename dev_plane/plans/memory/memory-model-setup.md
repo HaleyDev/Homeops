@@ -4,7 +4,7 @@
 | --- | --- |
 | Feature ID | `shared-memory-mcp`（子 Feature：模型与迁移） |
 | 所属模块 | 共享记忆（`backend/apps/memory` + `backend/backend/settings.py`） |
-| 状态 / 优先级 | 未开始 / P1 |
+| 状态 / 优先级 | 已完成 / P1（已随模型与 Web 管理落地） |
 | 里程碑 | M4 平台增强：2026-12-27 ~ 2026-12-31 |
 | 涉及范围 | 新建 `backend/apps/memory/`；`settings.py` 注册 App 与 `MEMORY_*` 配置、`CELERY_TASK_ROUTES`；生成迁移文件 |
 | 前置依赖 | 无（首个执行子项）；遵守 `AGENTS.md` 1.3 目录规范与 4.1 数据库红线 |

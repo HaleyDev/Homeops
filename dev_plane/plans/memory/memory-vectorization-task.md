@@ -4,7 +4,7 @@
 | --- | --- |
 | Feature ID | `shared-memory-mcp`（子 Feature：异步向量化） |
 | 所属模块 | 共享记忆（`apps/memory/services/vectorization.py`、`tasks.py`、`services/__init__.py`） |
-| 状态 / 优先级 | 未开始 / P1 |
+| 状态 / 优先级 | 已完成 / P1（`services/vectorization.py` 与 `tasks.py` 已落地到 `knowledge` 队列，并在 MCP 第一阶段自动投递链路中回归验证） |
 | 里程碑 | M4 平台增强：2026-12-27 ~ 2026-12-31 |
 | 涉及范围 | 向量化认领/切分/Embedding/事务替换/失败标记、Celery 任务薄壳与投递失败补偿 |
 | 前置依赖 | 子项 1（模型、`knowledge` 队列路由、`MEMORY_*` 配置）与子项 2 的投递约定 |
