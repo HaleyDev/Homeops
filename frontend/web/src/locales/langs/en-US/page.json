@@ -47,7 +47,27 @@
     "suggestions": "Suggestions",
     "findings": "Findings",
     "noFindings": "No findings",
-    "findingSuggestion": "Suggestion"
+    "findingSuggestion": "Suggestion",
+    "skillsColumn": "Review Skills",
+    "reviewConfig": {
+      "title": "Review Configuration",
+      "description": "Configured Skills are copied from Skill Hub into each run workspace as project-level Skills and cleaned up with the workspace after the run finishes.",
+      "skillSectionTitle": "Review Skills",
+      "placeholder": "Select a published custom Skill from Skill Hub",
+      "add": "Add",
+      "empty": "No review Skills configured yet",
+      "currentVersion": "Version",
+      "descriptionColumn": "Description",
+      "actions": "Actions",
+      "remove": "Remove",
+      "removeConfirm": "Remove this Skill from review configuration?",
+      "maxHint": "At most 10 Skills can be configured.",
+      "loadFailed": "Failed to load Skill configuration. Please try again later.",
+      "added": "Skill configuration added",
+      "addFailed": "Failed to add Skill. Make sure it is published and not already configured.",
+      "removed": "Skill configuration removed",
+      "removeFailed": "Failed to remove Skill. Please try again later."
+    }
   },
   "skillHub": "Skill Hub",
   "systemSetting": "System Settings",

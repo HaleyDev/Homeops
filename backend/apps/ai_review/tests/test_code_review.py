@@ -13,9 +13,9 @@ from apps.system_setting.models import LLMProvider, SelectionCategory
 from utils.claude_code import ClaudeCodeTimeoutError
 from utils.gitlab import GitLabClient, GitLabError
 
-from .models import CodeReviewRun
-from .services import write_back_review_comments
-from .tasks import _build_claude_executor, dispatch_code_review, execute_code_review
+from ..models import CodeReviewRun, CodeReviewWorkspace
+from ..services import write_back_review_comments
+from ..tasks import _build_claude_executor, dispatch_code_review, execute_code_review
 
 
 class CodeReviewDispatchTests(SimpleTestCase):
@@ -47,6 +47,17 @@ class CodeReviewExecutionTests(SimpleTestCase):
         )
         self.settings_override.enable()
         self.addCleanup(self.settings_override.disable)
+        skills_patcher = mock.patch(
+            'apps.ai_review.tasks._prepare_review_skills',
+            return_value=[],
+        )
+        skills_patcher.start()
+        self.addCleanup(skills_patcher.stop)
+        filter_patcher = mock.patch(
+            'apps.ai_review.tasks.CodeReviewWorkspace.objects.filter'
+        )
+        self.workspace_records_filter = filter_patcher.start()
+        self.addCleanup(filter_patcher.stop)
         self.run = CodeReviewRun(
             id=1,
             project_id=42,
@@ -137,10 +148,16 @@ class CodeReviewExecutionTests(SimpleTestCase):
             'recommendation': 'Address the finding.',
             'findings': [{'file_path': 'demo.py', 'new_line': 8}],
         }
+        captured = {}
+
+        async def fake_execute(**kwargs):
+            captured['diff'] = (
+                Path(kwargs['workspace']) / 'review_diff.patch'
+            ).read_text(encoding='utf-8')
+            return SimpleNamespace(structured_output=output)
+
         executor = mock.Mock()
-        executor.execute = mock.AsyncMock(
-            return_value=SimpleNamespace(structured_output=output)
-        )
+        executor.execute = mock.AsyncMock(side_effect=fake_execute)
         gitlab_client = mock.MagicMock()
         gitlab_client.__enter__.return_value = gitlab_client
         self.configure_gitlab_client(gitlab_client)
@@ -177,10 +194,7 @@ class CodeReviewExecutionTests(SimpleTestCase):
             base_sha=self.base_sha,
             head_sha=self.run.sha,
         )
-        self.assertEqual(
-            (workspace / 'review_diff.patch').read_text(encoding='utf-8'),
-            self.review_diff,
-        )
+        self.assertEqual(captured['diff'], self.review_diff)
         executor.execute.assert_awaited_once_with(
             run_id=self.run.id,
             workspace=workspace,
@@ -194,7 +208,13 @@ class CodeReviewExecutionTests(SimpleTestCase):
             },
         )
         mark_failed.assert_not_called()
-        self.assertFalse((workspace / '.claude').exists())
+        self.assertFalse(workspace.exists())
+        self.assertEqual(
+            self.workspace_records_filter.return_value.update.call_args.kwargs[
+                'status'
+            ],
+            CodeReviewWorkspace.Status.CLEANED,
+        )
 
     def test_empty_diff_marks_run_succeeded_without_calling_claude(self):
         gitlab_client = mock.MagicMock()

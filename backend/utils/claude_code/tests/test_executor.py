@@ -16,7 +16,7 @@ from claude_agent_sdk import (
 )
 from django.test import SimpleTestCase
 
-from .errors import (
+from ..errors import (
     ClaudeCodeExecutionError,
     ClaudeCodeTimeoutError,
     ConfigurationError,
@@ -24,10 +24,10 @@ from .errors import (
     SkillDefinitionError,
     WorkspaceError,
 )
-from .executor import ClaudeCodeExecutor
-from .permissions import ReadOnlyPermissionPolicy
-from .testing import FakeClaudeCodeExecutor
-from .types import ReviewExecutionResult
+from ..executor import ClaudeCodeExecutor
+from ..permissions import ReadOnlyPermissionPolicy
+from .fakes import FakeClaudeCodeExecutor
+from ..types import ReviewExecutionResult
 
 
 SCHEMA = {
@@ -492,3 +492,81 @@ class FakeClaudeCodeExecutorTests(SimpleTestCase):
                 workspace='/tmp/run-123',
                 skill_name='functional_review',
             )
+
+
+
+class MultiSkillReferenceExecutorTests(SimpleTestCase):
+    def setUp(self):
+        self.temporary_directory = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary_directory.cleanup)
+        self.workspace = Path(self.temporary_directory.name) / 'ws'
+        self.workspace.mkdir()
+        (self.workspace / 'repo').mkdir()
+        (self.workspace / 'review_diff.patch').write_text('diff')
+        for name in ('alpha', 'beta'):
+            skill_dir = self.workspace / '.claude' / 'skills' / name
+            skill_dir.mkdir(parents=True)
+            (skill_dir / 'SKILL.md').write_text(f'# {name} rules')
+        self.executor = ClaudeCodeExecutor(model='claude-test')
+
+    @mock.patch('utils.claude_code.executor.query')
+    async def test_multi_skill_mode_loads_project_skills_with_common_schema(self, query_mock):
+        captured = {}
+
+        def fake_query(*, prompt, options):
+            captured['prompt'] = prompt
+            captured['options'] = options
+
+            async def messages():
+                yield result_message(
+                    structured_output={
+                        'summary': 'ok',
+                        'recommendation': 'none',
+                        'findings': [],
+                    }
+                )
+
+            return messages()
+
+        query_mock.side_effect = fake_query
+        await self.executor.execute(
+            run_id='run-x',
+            workspace=self.workspace,
+            skill_names=['beta', 'alpha', 'beta'],
+        )
+
+        options = captured['options']
+        self.assertEqual(options.skills, ['alpha', 'beta'])
+        self.assertEqual(options.tools, ['Skill', 'Read', 'Grep', 'Glob'])
+        self.assertEqual(options.setting_sources, ['project'])
+        self.assertEqual(
+            options.output_format['schema']['required'],
+            ['summary', 'recommendation', 'findings'],
+        )
+        self.assertNotIn('load Skills,', options.system_prompt['append'])
+        self.assertIn('alpha, beta', captured['prompt'])
+        self.assertIn('review_diff.patch', captured['prompt'])
+
+    async def test_rejects_both_single_and_multi_skill_arguments(self):
+        with self.assertRaises(ConfigurationError):
+            await self.executor.execute(
+                run_id='run-x',
+                workspace=self.workspace,
+                skill_name='alpha',
+                skill_names=['beta'],
+            )
+
+    def test_permission_policy_allows_only_listed_skills(self):
+        policy = ReadOnlyPermissionPolicy(
+            run_id='run-x',
+            workspace=self.workspace,
+            skill_names=['alpha', 'beta'],
+        )
+        self.assertIsInstance(
+            asyncio.run(policy.can_use_tool('Skill', {'skill': 'beta'}, None)),
+            PermissionResultAllow,
+        )
+        self.assertIsInstance(
+            asyncio.run(policy.can_use_tool('Skill', {'skill': 'gamma'}, None)),
+            PermissionResultDeny,
+        )

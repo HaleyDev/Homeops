@@ -17,8 +17,9 @@ class CodeReviewRunCreateSerializer(serializers.ModelSerializer):
             'commit_message',
             'commit_author',
             'created_at',
+            'skills',
         ]
-        read_only_fields = ['id', 'status', 'created_at']
+        read_only_fields = ['id', 'status', 'created_at', 'skills']
 
 
 class CodeReviewRunSerializer(serializers.ModelSerializer):
@@ -32,6 +33,7 @@ class CodeReviewRunSerializer(serializers.ModelSerializer):
             'updated_at',
             'started_at',
             'finished_at',
+            'skills',
         ]
         read_only_fields = fields
 
@@ -46,5 +48,6 @@ class CodeReviewRunResultSerializer(serializers.ModelSerializer):
             'suggestions',
             'findings',
             'finished_at',
+            'skills',
         ]
         read_only_fields = fields
