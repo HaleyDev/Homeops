@@ -1,66 +1,110 @@
 # HomeOps
 
-HomeOps 是一个面向内网环境的运维工具集成平台，围绕统一认证、AI 助手、知识库和 Agent Skill 管理等方向持续建设。
+HomeOps 是一个面向内网环境的智能运维平台，围绕统一认证、AI 助手、研发效能、知识库与 Agent 能力生态持续建设，并计划从「运维工具集成平台」逐步演进为「多 Agent 协作与任务执行平台」。
 
 ## 功能方向
 
-- 统一认证与用户管理
-- AI 助手与工具调用
-- 知识库与向量检索
-- Agent Skill 管理
-- 系统运行配置
+- **统一认证与权限**：支持 GitLab OIDC 登录、JWT 会话、API Key 签发与管理，以及管理员/普通用户角色权限控制。
+- **AI 智能助手**：基于 Google ADK 的流式对话助手，支持知识检索、工具调用与子 Agent 协作，过程追踪（Process Trace）持续完善中。
+- **AI 代码评审（CI 中心）**：面向 GitLab MR 的自动代码评审、评审结果查询与评论回写、合并门禁控制，并提供前端评审任务看板。
+- **知识库**：支持文档上传、异步分块向量化、向量/混合检索与知识库管理配置，为 AI 助手提供领域知识来源。
+- **技能中心（Skill Hub）**：提供 Skill 上传、版本与标签管理、安装提示生成，以及符合 Agent Skills Discovery 规范的公开发现与下载端点。
+- **共享记忆**：提供文档型共享记忆管理、异步向量化与并发编辑保护，并通过 MCP 工具和内置助手本地工具供 Agent 读写复用。
+- **MCP 网关与工具接入**：集中管理 MCP 服务暴露与工具配置，对外挂载独立的 MCP 服务入口，支撑 Agent 工具生态扩展。
+- **模型与系统配置**：统一管理模型供应商、LLM / Embedding 模型及加密存储的密钥，并提供平台级运行配置。
 
-项目仍在持续开发，具体功能与使用方式会逐步完善。
+> 项目仍在持续迭代，部分方向（如完整 RBAC、单测生成、日志中心等）仍在建设中；当前实现进度以代码与 `dev_plane` 台账为准。
+
+## 远景与演进规划
+
+长期愿景是让 HomeOps 成为内网环境下「能感知上下文、能调度工具、能协同执行、能闭环复盘」的多 Agent 运维平台。
+
+- **近期：夯实平台底座与质量门禁**：补齐细粒度 RBAC 与配置审计；完善 AI Code Review 合并门禁、评论回写与 AI 单测生成；推进 Agent 过程追踪、知识库检索调试，以及前后端测试与构建检查进 CI。
+- **中期：完善 Agent 能力生态与共享上下文**：打通 Skill Hub 与 Agent 运行时的技能动态加载和依赖锁定；扩展 MCP 工具接入与统一追踪；完善跨 Agent 共享记忆的写安全与工具体系。
+- **中长期：建设多 Agent 协作基础设施**：构建任务中心（Task Center）、编排器（Orchestrator）与 Worker Runtime，支持复杂运维任务拆解、多 Agent 分工与并行执行、状态追踪及人工介入。
+- **运维闭环与工程化**：建设集中式日志中心并关联 AI 任务执行日志，结合权限、审计、可观测与 CI/CD 自动部署，逐步形成「问题发现 → 分析决策 → 执行修复 → 复盘沉淀」的运维闭环。
+
+具体 Feature 拆解、优先级与里程碑以 [dev_plane/overview/features.json](dev_plane/overview/features.json) 和 [dev_plane/plans](dev_plane/plans/README.md) 为准。
 
 ## 技术栈
 
-- **后端**：Django、Django REST Framework、Celery、uWSGI
-- **前端**：Vue 3、Vite、Vben Admin、Naive UI
-- **数据与任务**：PostgreSQL + pgvector、Redis、Elasticsearch
-- **部署**：Docker Compose、GitLab CI
+- **后端与任务**：Django、Django REST Framework、Celery、uWSGI / Uvicorn
+- **AI 与 Agent**：Google ADK、Claude Agent SDK、MCP（Model Context Protocol）
+- **前端**：Vue 3、TypeScript、Vite、Vben Admin、Naive UI（pnpm monorepo）
+- **数据与存储**：PostgreSQL + pgvector、Redis、Elasticsearch
+- **部署与交付**：Docker Compose、Makefile、GitLab CI、私有镜像仓库
 
 ## 快速开始
 
-在项目根目录配置 `.env`，填写数据库和 OIDC 等必要环境变量，然后根据环境选择启动方式。
+先在项目根目录准备 `.env`，配置数据库（`POSTGRES_DB` / `POSTGRES_USER` / `POSTGRES_PASSWORD`）、OIDC 及业务所需的环境变量。
 
 ### 生产环境
 
 ```bash
+# 如需本机重新构建并推送前后端镜像（可选；仅拉取已有镜像部署时无需执行）
+make release
+
+# 拉取最新镜像并启动/更新全部生产服务
 make deploy
 ```
 
-该命令拉取镜像并启动完整服务，默认访问地址：
+镜像名称与标签默认由 `Makefile` 中的 `REGISTRY`、`IMAGE_NAMESPACE`、`IMAGE_TAG` 决定，可通过同名环境变量覆盖。默认访问地址：
 
 - 前端：<http://localhost:9000>
 - 后端 API：<http://localhost:8000/api/>
 
+生产 Compose 会将当前目录的 `./backend` 挂载到后端相关容器中；后端容器启动时会自动执行 `python manage.py migrate --noinput`，发布涉及表结构变更的版本前请先确认迁移内容。
+
 ### 开发环境
 
 ```bash
-# 启动开发环境容器
+# 启动开发依赖与后端常驻容器（不包含前端）
 make dev-up
 
-# 启动前端开发服务
+# 后端容器默认以 sleep infinity 常驻，在容器内启动 Django 开发服务（支持热重载）
+docker compose -f docker-compose.dev.yml exec -d backend python manage.py runserver 0.0.0.0:8000
+
+# 启动前端 Vite 开发服务
 cd frontend
 pnpm install
 pnpm dev
 ```
 
-停止开发环境：
+停止开发环境容器：
 
 ```bash
 make dev-down
 ```
 
+## CI/CD
+
+仓库使用 [.gitlab-ci.yml](.gitlab-ci.yml) 驱动 GitLab CI：
+
+- **Merge Request 门禁**：目标分支为 `main` 或 `dev` 的 MR 会执行 AI Code Review 流程（触发评审 → 查询结果 → 回写评论），评审不通过则阻塞合并。评审链路依赖 CI/CD 变量 `HOMEOPS_API_KEY` 与 `HOMEOPS_URL`。
+- **合入 `main` 自动部署**：push 到 `main`（如合入 `main`），或在 GitLab 页面对 `main` 手动执行 **Run pipeline** 时，由 `gti-host` shell Runner（部署服务器本机）执行 `deploy` 任务，进入 `DEPLOY_DIR` 后执行 `docker compose pull` 和 `docker compose up -d` 拉取最新镜像并更新服务。
+
+CI 只负责拉取已有镜像部署，不负责构建或推送镜像。自动部署需满足以下前提：
+
+1. 在 GitLab **Settings → CI/CD → Variables** 配置 `DEPLOY_DIR`，指向部署机上持久化部署目录的绝对路径，且目录内已放置生产 `.env`（`.env` 已被 Git 忽略，不会随流水线检出）。
+2. `DEPLOY_DIR` 下的数据与日志目录对 Runner 运行用户可写，Runner 用户具备 Docker / Docker Compose 权限且已完成私有镜像仓库登录。
+3. CI 直接使用 `$DEPLOY_DIR/docker-compose.yml` 中定义的镜像与挂载配置；该目录中的 Compose 文件及挂载源码如需更新，请提前同步到目标版本。
+
 ## 目录结构
 
 ```text
-backend/    Django 后端与各业务模块
-frontend/   Vben Admin 前端项目
-docker/     Dockerfile 与服务数据目录
-dev_plane/  迭代计划看板与子任务拆解（plans 通过链接关联设计文档）
+backend/                  Django 后端工程
+├── apps/                 业务 App（accounts、ai_assistant、ai_review、knowledge、skill_hub、memory、mcp_gateway 等）
+├── backend/              项目配置包（settings、urls、celery、wsgi/asgi）
+└── utils/                公共基础设施封装（MCP、GitLab 客户端等）
+frontend/                 Vue 3 + Vben Admin 前端 monorepo（主应用在 frontend/web）
+docker/                   前后端 Dockerfile、数据库初始化与挂载数据目录
+dev_plane/                功能台账与迭代开发计划（overview/features.json、plans/）
+Makefile                  镜像构建/推送与开发、生产环境启停的统一命令入口
+.gitlab-ci.yml            AI Code Review 门禁与 main 分支自动部署流水线
 ```
 
-## 设计文档
+## 设计文档与协作规范
 
-设计文档、技术方案与工程规范统一维护在 Obsidian vault `notes` 的 `homeops/` 目录（本机路径 `/Users/hongweihuang/Project/note/Note-repository/homeops`，总索引见其中 `README.md`），代码仓库内不再保留 `docs/` 目录。AI Agent 的文档读写、Obsidian MCP 用法及开发规范详见 [AGENTS.md](AGENTS.md)。
+- **设计契约与未来方案**：统一维护在 Obsidian vault `notes` 的 `homeops/` 目录（总索引见 vault 内 `homeops/README.md`），代码仓库内不存放 `docs/`。
+- **开发计划与进度**：维护在仓库 [dev_plane/](dev_plane/plans/README.md)，通过链接关联 Obsidian 设计稿。
+- **工程规范**：目录分层、迁移红线、环境与协作约定详见 [AGENTS.md](AGENTS.md)。
