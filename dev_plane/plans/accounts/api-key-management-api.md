@@ -11,7 +11,7 @@
 
 ## 关联设计文档
 
-- [API Key 鉴权设计](../../../docs/api-key-auth-design.md)：第 4 节（接口与数据契约、状态码与错误契约）、第 5.4～5.7 节（Serializer、View、URL、日志）、第 8 节（防自举与明文保护）。
+- [API Key 鉴权设计](obsidian://open?vault=notes&file=homeops/accounts-auth/api-key-auth-design)：第 4 节（接口与数据契约、状态码与错误契约）、第 5.4～5.7 节（Serializer、View、URL、日志）、第 8 节（防自举与明文保护）。
 
 ## 现在要做什么
 

@@ -2,7 +2,7 @@
   "project": "Homeops",
   "description": "Homeops 一站式运维平台功能清单与开发计划",
   "version": "1.0.0",
-  "updatedAt": "2026-12-22",
+  "updatedAt": "2026-12-29",
   "statusLegend": {
     "done": "已完成",
     "in_progress": "进行中",
@@ -341,6 +341,42 @@
             { "name": "前端类型检查与构建门禁", "status": "todo" }
           ],
           "plan": { "milestone": "M3 可观测性", "start": "2026-11-20", "end": "2026-12-31", "owner": "devops" }
+        }
+      ]
+    },
+    {
+      "id": "memory",
+      "name": "共享记忆",
+      "code": "backend/apps/memory + 前端 views/memory + homeops-mcp (/mcp/memory，后续) + ai_assistant 本地工具（后续）",
+      "description": "文档型共享记忆底座：PG 存正文 + pgvector 存生效分块；先落地 Web REST 与手动向量化页面，再接入统一 /mcp/memory 与内置助手本地工具。",
+      "features": [
+        {
+          "id": "memory-web-management",
+          "name": "共享记忆 Web 管理与手动向量化",
+          "status": "done",
+          "priority": "P1",
+          "subFeatures": [
+            { "name": "双表模型（tags/platform/pending 状态）与 makemigrations 迁移文件", "status": "done" },
+            { "name": "REST API（/api/memories CRUD + vectorize 手动触发）与 Celery 原子分块向量化", "status": "done" },
+            { "name": "前端共享记忆页面（列表/筛选/新建/编辑/详情/手动向量化/删除）与双语文案（已浏览器联调验收）", "status": "done" },
+            { "name": "Redis 独占编辑锁（TTL+心跳续期、lock_token 保存、互斥与锁失效提示）", "status": "done" }
+          ],
+          "plan": { "milestone": "M4 平台增强", "start": "2026-12-29", "end": "2026-12-31", "owner": "backend" }
+        },
+        {
+          "id": "shared-memory-mcp",
+          "name": "共享记忆服务（MCP + 本地工具）",
+          "status": "in_progress",
+          "priority": "P1",
+          "subFeatures": [
+            { "name": "apps.memory App、双表模型（tags 列表 + platform 字段）与 makemigrations 迁移文件", "status": "done" },
+            { "name": "Celery 异步向量化与分块原子替换（复用 knowledge 队列）", "status": "done" },
+            { "name": "MCP 第一阶段外部 4 工具（search 整篇返回/get/create/update、自动向量化、权限与编辑锁避让、真实协议 E2E）", "status": "done" },
+            { "name": "写安全补充：密钥正则拦截（base_version 乐观锁已明确不做）", "status": "todo" },
+            { "name": "homeops_assistant 内置共享记忆子 Agent（memory_assistant）本地工具接入（ToolContext 绑定用户）", "status": "done" },
+            { "name": "delete_memory MCP 工具与后续阶段端到端验收（待用户确认范围）", "status": "todo" }
+          ],
+          "plan": { "milestone": "M4 平台增强", "start": "2026-12-27", "end": "2026-12-31", "owner": "backend" }
         }
       ]
     }

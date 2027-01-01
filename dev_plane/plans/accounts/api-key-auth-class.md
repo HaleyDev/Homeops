@@ -11,7 +11,7 @@
 
 ## 关联设计文档
 
-- [API Key 鉴权设计](../../../docs/api-key-auth-design.md)：第 2 节（API Key 请求认证流程）、第 4.3 节（错误契约）、第 5.3 节（认证类）、第 5.8 节（settings 配置）。
+- [API Key 鉴权设计](obsidian://open?vault=notes&file=homeops/accounts-auth/api-key-auth-design)：第 2 节（API Key 请求认证流程）、第 4.3 节（错误契约）、第 5.3 节（认证类）、第 5.8 节（settings 配置）。
 
 ## 现在要做什么
 

@@ -10,11 +10,11 @@
 
 ## 关联设计文档
 
-- 主契约：[GitLab AI Code Review 设计](../../../docs/ai-review/gitlab-ai-code-review-design.md)（注意：原文中 Job Hook 触发、五模型和独立 `ai-review` 队列的描述已被下述实际方案取代，设计文档同步列入剩余收尾）
-- Agent 执行：[Claude Code Agent SDK 设计](../../../docs/ai-review/claude-code-agent-sdk-design.md)
-- Client 扩展规范：[GitLab Common Client 设计](../../../docs/ai-review/gitlab-common-client-design.md)
-- 异步任务约定：[Celery 使用指南](../../../docs/celery-usage-guide.md)
-- 触发接口鉴权方案：[API Key 鉴权设计](../../../docs/api-key-auth-design.md)
+- 主契约：[GitLab AI Code Review 设计](obsidian://open?vault=notes&file=homeops/ai-review/gitlab-ai-code-review-design)（注意：原文中 Job Hook 触发、五模型和独立 `ai-review` 队列的描述已被下述实际方案取代，设计文档同步列入剩余收尾）
+- Agent 执行：[Claude Code Agent SDK 设计](obsidian://open?vault=notes&file=homeops/ai-review/claude-code-agent-sdk-design)
+- Client 扩展规范：[GitLab Common Client 设计](obsidian://open?vault=notes&file=homeops/ai-review/gitlab-common-client-design)
+- 异步任务约定：[Celery 使用指南](obsidian://open?vault=notes&file=homeops/engineering-guides/celery-usage-guide)
+- 触发接口鉴权方案：[API Key 鉴权设计](obsidian://open?vault=notes&file=homeops/accounts-auth/api-key-auth-design)
 
 ## 已确认的方案变更（覆盖旧设计）
 
@@ -84,7 +84,7 @@
 
 - Commit Status 回写：复用 `GitLabClient.set_commit_status`（context 如 `ai/review`），Run 开始置 `running`、成功按评审结论映射 `success` / `failed`、异常置 `failed`，`target_url` 指向评审结果页。
 - CI 接入与合并门禁：在项目 `.gitlab-ci.yml` 或消费方 CI 模板提供评审 Job 样例（创建 Run 202 → 轮询 `GET /runs/result/?id=` 或 Commit Status → 按状态与严重级别决定 Job 退出码，`allow_failure: false`）；提示 Maintainer 开启「Pipelines must succeed」。若需要独立 `/ci-jobs/.../gate/` 鉴权查询接口，先更新设计文档确认契约再实现。
-- 设计文档同步：更新 `docs/ai-review/gitlab-ai-code-review-design.md`，将 Job Hook 触发、五模型、独立 `ai-review` 队列、旧接口路径（`/api/v1/`）等过时描述改为当前 CI REST 触发、双表模型、默认队列与 `/api/ai-review/runs/` 接口契约。
+- 设计文档同步：更新 `homeops/ai-review/gitlab-ai-code-review-design`（Obsidian 笔记），将 Job Hook 触发、五模型、独立 `ai-review` 队列、旧接口路径（`/api/v1/`）等过时描述改为当前 CI REST 触发、双表模型、默认队列与 `/api/ai-review/runs/` 接口契约。
 
 **交付内容**：Commit Status 回写、CI 评审 Job 配置样例与门禁说明、同步后的设计文档、fail closed 测试。
 
