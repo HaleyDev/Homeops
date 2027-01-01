@@ -1,3 +1,8 @@
+from .export import (
+    SkillExportError,
+    export_skill_files,
+    get_skill_by_name,
+)
 from .lifecycle import (
     PayloadTooLargeError,
     ConflictError,
@@ -26,4 +31,8 @@ __all__ = [
     'tag_summary',
     'delete_skill',
     'delete_version',
+    'SkillExportError',
+    'export_skill_files',
+    'get_skill_by_name',
 ]
+

@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from .types import ReviewExecutionResult
+from ..types import ReviewExecutionResult
 
 
 @dataclass(frozen=True, slots=True)
@@ -12,6 +12,7 @@ class FakeExecutionCall:
     run_id: str
     workspace: Path
     skill_name: str | None
+    skill_names: tuple[str, ...] = ()
 
 
 class FakeClaudeCodeExecutor:
@@ -29,12 +30,14 @@ class FakeClaudeCodeExecutor:
         run_id: Any,
         workspace: str | Path,
         skill_name: str | None = None,
+        skill_names: list[str] | None = None,
     ) -> ReviewExecutionResult:
         self.calls.append(
             FakeExecutionCall(
                 run_id=str(run_id),
                 workspace=Path(workspace),
                 skill_name=skill_name,
+                skill_names=tuple(skill_names or ()),
             )
         )
         if len(self._outcomes) > 1:

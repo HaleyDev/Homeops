@@ -11,6 +11,11 @@
       <template #header>
         {{ $t('page.aiCodeReviewPage.listTitle') }}
       </template>
+      <template #header-extra>
+        <NButton size="small" secondary @click="configVisible = true">
+          {{ $t('page.aiCodeReviewPage.reviewConfig.title') }}
+        </NButton>
+      </template>
 
       <NAlert v-if="loadFailed" type="error" class="mb-4">
         {{ $t('page.aiCodeReviewPage.loadFailed') }}
@@ -22,6 +27,11 @@
         @view-result="openResult"
       />
     </NCard>
+
+    <ReviewConfigModal
+      :show="configVisible"
+      @update:show="configVisible = $event"
+    />
 
     <CodeReviewResultModal
       :show="resultVisible"
@@ -45,7 +55,7 @@ import {
   ref,
 } from 'vue';
 
-import { NAlert, NCard } from 'naive-ui';
+import { NAlert, NButton, NCard } from 'naive-ui';
 
 import {
   getCodeReviewRunResultApi,
@@ -55,9 +65,11 @@ import { $t } from '#/locales';
 
 import CodeReviewResultModal from './components/code-review-result-modal.vue';
 import CodeReviewRunTable from './components/code-review-run-table.vue';
+import ReviewConfigModal from './components/review-config-modal.vue';
 
 const POLL_INTERVAL = 5000;
 
+const configVisible = ref(false);
 const runs = ref<CodeReviewRun[]>([]);
 const initialLoading = ref(false);
 const requestPending = ref(false);

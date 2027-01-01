@@ -47,7 +47,27 @@
     "suggestions": "改进建议",
     "findings": "问题明细",
     "noFindings": "未发现问题",
-    "findingSuggestion": "建议"
+    "findingSuggestion": "建议",
+    "skillsColumn": "评审 Skills",
+    "reviewConfig": {
+      "title": "评审配置",
+      "description": "配置的 Skill 会在每次评审时从 Skill Hub 复制到工作区，作为项目级 Skill 加载；评审结束后随工作区自动清理。",
+      "skillSectionTitle": "评审 Skills",
+      "placeholder": "选择 Skill Hub 中已发布的自定义 Skill",
+      "add": "添加",
+      "empty": "暂未配置评审 Skill",
+      "currentVersion": "当前版本",
+      "descriptionColumn": "描述",
+      "actions": "操作",
+      "remove": "移除",
+      "removeConfirm": "确定移除该 Skill 配置吗？",
+      "maxHint": "最多可配置 10 个 Skill，已达上限。",
+      "loadFailed": "Skill 配置加载失败，请稍后重试。",
+      "added": "Skill 配置已添加",
+      "addFailed": "Skill 添加失败，请确认 Skill 已发布且未重复配置。",
+      "removed": "Skill 配置已移除",
+      "removeFailed": "Skill 移除失败，请稍后重试。"
+    }
   },
   "skillHub": "Skill Hub",
   "systemSetting": "系统设置",

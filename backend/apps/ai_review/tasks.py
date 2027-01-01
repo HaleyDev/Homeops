@@ -1,13 +1,14 @@
 import asyncio
 import logging
-from pathlib import Path
 import shutil
+from pathlib import Path, PurePosixPath, PureWindowsPath
 
 from celery import shared_task
 from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
+from apps.skill_hub.services import SkillExportError, export_skill_files
 from apps.system_setting.models import LLMProvider, SelectionCategory
 from apps.system_setting.services import (
     ModelConfigurationError,
@@ -16,7 +17,9 @@ from apps.system_setting.services import (
 from utils.claude_code import ClaudeCodeError, ClaudeCodeExecutor
 from utils.gitlab import GitLabClient, GitLabError
 
-from .models import CodeReviewRun, CodeReviewWorkspace
+from .models import CodeReviewRun, CodeReviewConfigEntry, CodeReviewWorkspace
+from .services import MAX_REVIEW_SKILLS
+
 
 logger = logging.getLogger(__name__)
 
@@ -31,6 +34,7 @@ def execute_code_review(run_id: int) -> None:
         logger.info('Code review run was already claimed: run_id=%s', run_id)
         return
 
+    workspace = None
     try:
         workspace = _create_workspace(run)
         repository = workspace / 'repo'
@@ -60,15 +64,21 @@ def execute_code_review(run_id: int) -> None:
             logger.info('Code review execution succeeded: run_id=%s', run.id)
             return
 
+        skill_names = _prepare_review_skills(run, workspace)
         executor = _build_claude_executor()
+        execute_kwargs = {}
+        if skill_names:
+            execute_kwargs['skill_names'] = skill_names
         result = asyncio.run(
             executor.execute(
                 run_id=run.id,
                 workspace=workspace,
+                **execute_kwargs,
             )
         )
         output = _validate_structured_output(result.structured_output)
         _mark_succeeded(run.id, output)
+        logger.info('Code review execution succeeded: run_id=%s', run.id)
     except Exception as exc:
         error_message = _execution_error_message(exc)
         _mark_failed(run.id, error_message)
@@ -77,9 +87,9 @@ def execute_code_review(run_id: int) -> None:
             run.id,
             type(exc).__name__,
         )
-        return
-
-    logger.info('Code review execution succeeded: run_id=%s', run.id)
+    finally:
+        if workspace is not None:
+            _cleanup_run_workspace(run.id, workspace)
 
 
 def _claim_run(run_id: int) -> CodeReviewRun | None:
@@ -252,6 +262,8 @@ def _mark_failed(run_id: int, error_message: str) -> None:
 
 def _execution_error_message(exc: Exception) -> str:
     """返回稳定的对外错误信息，不包含凭证或内部细节。"""
+    if isinstance(exc, SkillExportError):
+        return 'Review Skill configuration or package is unavailable.'
     if isinstance(exc, GitLabError):
         return 'Code repository preparation failed.'
     if isinstance(exc, ClaudeCodeError):
@@ -263,6 +275,95 @@ def _execution_error_message(exc: Exception) -> str:
     if isinstance(exc, ValueError):
         return 'Review configuration or result validation failed.'
     return 'Code review execution failed.'
+
+
+def _prepare_review_skills(run: CodeReviewRun, workspace: Path) -> list[str]:
+    """读取配置表，把已发布 Skill 复制到工作区的项目级 .claude/skills/ 下。"""
+    configs = list(
+        CodeReviewConfigEntry.objects.select_related('skill')
+        .order_by('skill__name')[:MAX_REVIEW_SKILLS]
+    )
+    skills_root = workspace / '.claude' / 'skills'
+    snapshot = []
+    names = []
+
+    for config in configs:
+        package = export_skill_files(config.skill.name)
+        name = package['name']
+        skill_dir = skills_root / name
+        for relative_path, content in package['files'].items():
+            target = _resolve_skill_target(skill_dir, relative_path)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(content)
+        snapshot.append({'name': name, 'version': package['version']})
+        names.append(name)
+
+    CodeReviewRun.objects.filter(pk=run.id).update(
+        skills=snapshot, updated_at=timezone.now()
+    )
+    run.skills = snapshot
+    return names
+
+
+def _resolve_skill_target(skill_dir: Path, relative_path: str) -> Path:
+    if (
+        not relative_path
+        or '\x00' in relative_path
+        or '\\' in relative_path
+        or PureWindowsPath(relative_path).is_absolute()
+    ):
+        raise ValueError('Invalid review Skill file path.')
+    posix_path = PurePosixPath(relative_path)
+    if posix_path.is_absolute() or '..' in posix_path.parts:
+        raise ValueError('Invalid review Skill file path.')
+
+    resolved_root = skill_dir.resolve()
+    target = (skill_dir / Path(*posix_path.parts)).resolve()
+    if resolved_root not in target.parents:
+        raise ValueError('Review Skill file escapes its skill directory.')
+    return target
+
+
+def _cleanup_run_workspace(run_id: int, workspace: Path) -> None:
+    """Run 到达终态并落库后清理整个 workspace（含项目级 Skill）。"""
+    now = timezone.now()
+    root = Path(settings.AI_REVIEW_WORKSPACE_ROOT).expanduser().resolve()
+    resolved = workspace.resolve()
+    if root not in resolved.parents:
+        CodeReviewWorkspace.objects.filter(run_id=run_id).update(
+            status=CodeReviewWorkspace.Status.CLEANUP_FAILED,
+            cleanup_error='Workspace path is outside the configured root.',
+            updated_at=now,
+        )
+        logger.warning(
+            'Code review workspace cleanup refused outside root: run_id=%s',
+            run_id,
+        )
+        return
+
+    try:
+        shutil.rmtree(resolved)
+    except FileNotFoundError:
+        pass
+    except OSError as exc:
+        CodeReviewWorkspace.objects.filter(run_id=run_id).update(
+            status=CodeReviewWorkspace.Status.CLEANUP_FAILED,
+            cleanup_error='Workspace cleanup failed.',
+            updated_at=now,
+        )
+        logger.warning(
+            'Code review workspace cleanup failed: run_id=%s error_type=%s',
+            run_id,
+            type(exc).__name__,
+        )
+        return
+
+    CodeReviewWorkspace.objects.filter(run_id=run_id).update(
+        status=CodeReviewWorkspace.Status.CLEANED,
+        cleaned_at=now,
+        cleanup_error='',
+        updated_at=now,
+    )
 
 
 def dispatch_code_review(run_id) -> bool:

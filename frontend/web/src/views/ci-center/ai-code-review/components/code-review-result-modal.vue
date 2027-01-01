@@ -15,6 +15,22 @@
         :description="$t('page.aiCodeReviewPage.noResult')"
       />
       <div v-else-if="result" class="space-y-5">
+        <section v-if="result.skills && result.skills.length > 0">
+          <h3 class="mb-2 text-sm font-semibold">
+            {{ $t('page.aiCodeReviewPage.skillsColumn') }}
+          </h3>
+          <div class="flex flex-wrap gap-2">
+            <NTag
+              v-for="skill in result.skills"
+              :key="`${skill.name}@${skill.version}`"
+              size="small"
+              :bordered="false"
+            >
+              {{ skill.name }}@{{ skill.version }}
+            </NTag>
+          </div>
+        </section>
+
         <section>
           <h3 class="mb-2 text-sm font-semibold">
             {{ $t('page.aiCodeReviewPage.summary') }}

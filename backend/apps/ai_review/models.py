@@ -1,15 +1,16 @@
+from django.conf import settings
 from django.db import models
 
 
 class CodeReviewRun(models.Model):
-    """一次 AI Code Review 执行及其完整生命周期。"""
+    """一次 AI Code Review 的完整生命周期。"""
 
     class Status(models.TextChoices):
-        PENDING = 'PENDING', 'Pending'
-        RUNNING = 'RUNNING', 'Running'
-        SUCCEEDED = 'SUCCEEDED', 'Succeeded'
-        FAILED = 'FAILED', 'Failed'
-        CANCELLED = 'CANCELLED', 'Cancelled'
+        PENDING = "PENDING", "Pending"
+        RUNNING = "RUNNING", "Running"
+        SUCCEEDED = "SUCCEEDED", "Succeeded"
+        FAILED = "FAILED", "Failed"
+        CANCELLED = "CANCELLED", "Cancelled"
 
     id = models.BigAutoField(primary_key=True)
     project_id = models.PositiveBigIntegerField()
@@ -32,7 +33,6 @@ class CodeReviewRun(models.Model):
         db_index=True,
     )
 
-    # AI 输出的总体结论、改进建议和可定位到代码行的评审项。
     summary = models.TextField(blank=True, default='')
     suggestions = models.TextField(blank=True, default='')
     findings = models.JSONField(
@@ -42,6 +42,11 @@ class CodeReviewRun(models.Model):
             'Line-level review findings. Each item should contain file_path, '
             'line_start, line_end, severity, message, and suggestion.'
         ),
+    )
+    skills = models.JSONField(
+        default=list,
+        blank=True,
+        help_text='Review Skills materialized for this run: [{"name", "version"}].',
     )
     error_message = models.TextField(blank=True, default='')
 
@@ -99,3 +104,36 @@ class CodeReviewWorkspace(models.Model):
 
     def __str__(self):
         return f'CodeReviewWorkspace({self.run_id}, {self.status})'
+
+
+class CodeReviewConfigEntry(models.Model):
+    """Code Review 全局评审 Skill 配置：在表中即表示每次评审需加载。"""
+
+    id = models.BigAutoField(primary_key=True)
+    skill = models.ForeignKey(
+        'skill_hub.Skill',
+        on_delete=models.CASCADE,
+        related_name='code_review_config_entries',
+    )
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='code_review_config_entries',
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'ai_review_config_entries'
+        ordering = ['skill__name']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['skill'],
+                name='uniq_ai_review_config_entry_skill',
+            ),
+        ]
+
+    def __str__(self):
+        return f'CodeReviewConfigEntry({self.skill_id})'
