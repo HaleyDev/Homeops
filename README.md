@@ -81,13 +81,15 @@ make dev-down
 仓库使用 [.gitlab-ci.yml](.gitlab-ci.yml) 驱动 GitLab CI：
 
 - **Merge Request 门禁**：目标分支为 `main` 或 `dev` 的 MR 会执行 AI Code Review 流程（触发评审 → 查询结果 → 回写评论），评审不通过则阻塞合并。评审链路依赖 CI/CD 变量 `HOMEOPS_API_KEY` 与 `HOMEOPS_URL`。
-- **合入 `main` 自动部署**：push 到 `main`（如合入 `main`），或在 GitLab 页面对 `main` 手动执行 **Run pipeline** 时，由 `gti-host` shell Runner（部署服务器本机）执行 `deploy` 任务，进入 `DEPLOY_DIR` 后执行 `docker compose pull` 和 `docker compose up -d` 拉取最新镜像并更新服务。
+- **合入 `main` 自动部署**：push 到 `main`（如合入 `main`），或在 GitLab 页面对 `main` 手动执行 **Run pipeline** 时，由 `gti-host` shell Runner（部署服务器本机）执行 `deploy` 任务，拉取 `DEPLOY_DIR` 中 Compose 配置指定的最新镜像并更新服务。
 
-CI 只负责拉取已有镜像部署，不负责构建或推送镜像。自动部署需满足以下前提：
+CI 只负责拉取已有镜像部署，不负责构建或推送镜像。由于仓库的生产 Compose 默认把 `./backend` 挂载到容器 `/homeops`，`deploy` 任务会生成一个用完即删的临时 Compose 覆盖文件（`volumes: !override`），仅对本次部署移除 `backend`、`homeops-mcp`、`celery-worker` 的源码挂载，保留 `DEPLOY_DIR` 下的知识库与日志目录挂载。这样后端代码和依赖都来自同一个拉取的镜像，无需同步 `DEPLOY_DIR` 源码，也不会因镜像依赖版本与宿主源码不一致而出错。
 
-1. 在 GitLab **Settings → CI/CD → Variables** 配置 `DEPLOY_DIR`，指向部署机上持久化部署目录的绝对路径，且目录内已放置生产 `.env`（`.env` 已被 Git 忽略，不会随流水线检出）。
+自动部署需满足以下前提：
+
+1. 在 GitLab **Settings → CI/CD → Variables** 配置 `DEPLOY_DIR`，指向部署机上持久化部署目录的绝对路径，且目录内已放置生产 `.env` 和 `docker-compose.yml`。
 2. `DEPLOY_DIR` 下的数据与日志目录对 Runner 运行用户可写，Runner 用户具备 Docker / Docker Compose 权限且已完成私有镜像仓库登录。
-3. CI 直接使用 `$DEPLOY_DIR/docker-compose.yml` 中定义的镜像与挂载配置；该目录中的 Compose 文件及挂载源码如需更新，请提前同步到目标版本。
+3. Runner 上的 Docker Compose 版本需支持 `!override` 合并标签（现代 Compose v2 均支持）。
 
 ## 目录结构
 

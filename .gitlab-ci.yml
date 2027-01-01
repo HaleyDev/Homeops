@@ -82,12 +82,28 @@ deploy:
   resource_group: production
   script:
     - |
-      if [ -z "${DEPLOY_DIR:-}" ] || [ ! -f "$DEPLOY_DIR/.env" ]; then
-        echo "DEPLOY_DIR must be set to a directory containing the production .env file" >&2
+      if [ -z "${DEPLOY_DIR:-}" ] || [ ! -f "$DEPLOY_DIR/.env" ] || [ ! -f "$DEPLOY_DIR/docker-compose.yml" ]; then
+        echo "DEPLOY_DIR must contain the production .env file and docker-compose.yml" >&2
         exit 1
       fi
-      cd "$DEPLOY_DIR"
-      docker compose pull
-      docker compose up -d
+      # Run image-baked code instead of masking /homeops with DEPLOY_DIR/backend.
+      override_file="$(mktemp)"
+      trap 'rm -f "$override_file"' EXIT
+      cat > "$override_file" <<EOF
+      services:
+        backend:
+          volumes: !override
+            - "$DEPLOY_DIR/docker/knowledge:/data/knowledge"
+            - "$DEPLOY_DIR/logs:/homeops/logs"
+        homeops-mcp:
+          volumes: !override
+            - "$DEPLOY_DIR/logs:/homeops/logs"
+        celery-worker:
+          volumes: !override
+            - "$DEPLOY_DIR/docker/knowledge:/data/knowledge"
+            - "$DEPLOY_DIR/logs:/homeops/logs"
+      EOF
+      docker compose --project-directory "$DEPLOY_DIR" --env-file "$DEPLOY_DIR/.env" -f "$DEPLOY_DIR/docker-compose.yml" -f "$override_file" pull
+      docker compose --project-directory "$DEPLOY_DIR" --env-file "$DEPLOY_DIR/.env" -f "$DEPLOY_DIR/docker-compose.yml" -f "$override_file" up -d
   rules:
     - if: '$CI_COMMIT_BRANCH == "main" && ($CI_PIPELINE_SOURCE == "push" || $CI_PIPELINE_SOURCE == "web")'
