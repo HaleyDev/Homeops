@@ -11,7 +11,7 @@
       <NTag size="small" :type="skill.current_version ? 'success' : 'warning'">
         {{
           skill.current_version
-            ? `发布版本 ${skill.current_version}`
+            ? `${skill.kind === 'builtin' ? '内置版本' : '发布版本'} ${skill.current_version}`
             : '无发布版本'
         }}
       </NTag>

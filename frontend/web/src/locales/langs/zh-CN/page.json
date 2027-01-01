@@ -16,6 +16,7 @@
     "workspace": "工作台"
   },
   "aiAssistant": "AI 助手",
+  "aiAssistantBackToBottom": "回到底部",
   "ciCenter": "CI 中心",
   "aiCodeReview": "AI Code Review",
   "aiCodeReviewPage": {
@@ -46,7 +47,27 @@
     "suggestions": "改进建议",
     "findings": "问题明细",
     "noFindings": "未发现问题",
-    "findingSuggestion": "建议"
+    "findingSuggestion": "建议",
+    "skillsColumn": "评审 Skills",
+    "reviewConfig": {
+      "title": "评审配置",
+      "description": "配置的 Skill 会在每次评审时从 Skill Hub 复制到工作区，作为项目级 Skill 加载；评审结束后随工作区自动清理。",
+      "skillSectionTitle": "评审 Skills",
+      "placeholder": "选择 Skill Hub 中已发布的自定义 Skill",
+      "add": "添加",
+      "empty": "暂未配置评审 Skill",
+      "currentVersion": "当前版本",
+      "descriptionColumn": "描述",
+      "actions": "操作",
+      "remove": "移除",
+      "removeConfirm": "确定移除该 Skill 配置吗？",
+      "maxHint": "最多可配置 10 个 Skill，已达上限。",
+      "loadFailed": "Skill 配置加载失败，请稍后重试。",
+      "added": "Skill 配置已添加",
+      "addFailed": "Skill 添加失败，请确认 Skill 已发布且未重复配置。",
+      "removed": "Skill 配置已移除",
+      "removeFailed": "Skill 移除失败，请稍后重试。"
+    }
   },
   "skillHub": "Skill Hub",
   "systemSetting": "系统设置",
@@ -118,6 +139,115 @@
       "tip": "请妥善保管该 Key，后续也可随时点击「查看密钥」再次查看。",
       "copy": "复制 Key",
       "close": "关闭"
+    }
+  },
+  "agentCenter": {
+    "title": "Agent Center",
+    "mcp": {
+      "title": "MCP Hub",
+      "description": "所有已注册的 MCP 服务默认全部开放。复制带本账号 API Key 的配置到你的 Agent 客户端即可使用。",
+      "refresh": "刷新",
+      "retry": "重试",
+      "loadFailed": "MCP 服务列表加载失败，请稍后重试。",
+      "empty": "暂无已注册的 MCP 服务",
+      "colName": "服务名称",
+      "colDescription": "描述",
+      "colTools": "方法数",
+      "colActions": "操作",
+      "detail": "详情",
+      "copyConfig": "复制配置",
+      "copied": "配置已复制到剪贴板",
+      "copyFailed": "复制失败，请手动复制文本",
+      "detailTitle": "MCP 服务详情",
+      "methodsTitle": "方法与描述（共 {count} 个）",
+      "noTools": "该服务暂未包含方法",
+      "configTitle": "Agent 接入配置",
+      "apiKeySelectLabel": "选择本账号的 API Key",
+      "apiKeySelectPlaceholder": "从当前账号已生成的可用 API Key 中选择",
+      "manageKeys": "管理 API Key",
+      "noApiKeyTip": "当前账号暂无可用 API Key，点击右上角「管理 API Key」前往创建。",
+      "keySourceHint": "自动使用所选 Key 生成 Authorization: Api-Key 请求头，Key 明文仅在本地浏览器中拼接使用。",
+      "generateConfig": "生成接入配置"
+    }
+  },
+  "memory": {
+    "title": "共享记忆",
+    "listTitle": "记忆列表",
+    "description": "沉淀运维经验、排障记录与项目约定，支持手动触发分块向量化。",
+    "create": "新建记忆",
+    "refresh": "刷新",
+    "resetFilters": "重置筛选",
+    "generalPlatform": "通用",
+    "editingBadge": "编辑中",
+    "editingByTip": "正在由 {user} 编辑，其他用户仅可查看",
+    "searchPlaceholder": "搜索标题或正文，回车搜索",
+    "tagFilterPlaceholder": "按标签精确筛选",
+    "platformFilterPlaceholder": "按平台/机器筛选",
+    "statusPlaceholder": "向量化状态",
+    "mineOnly": "只看我的",
+    "search": "筛选",
+    "status": {
+      "pending": "待向量化",
+      "processing": "向量化中",
+      "ready": "已向量化",
+      "failed": "向量化失败"
+    },
+    "columns": {
+      "title": "标题",
+      "tags": "标签",
+      "platform": "平台",
+      "platformOwner": "平台 / 归属",
+      "status": "向量化状态",
+      "version": "版本 / 分块",
+      "updatedAt": "更新时间",
+      "actions": "操作"
+    },
+    "actions": {
+      "view": "查看",
+      "edit": "编辑",
+      "vectorize": "向量化",
+      "reVectorize": "重新向量化",
+      "delete": "删除",
+      "close": "关闭",
+      "cancel": "取消",
+      "save": "保存"
+    },
+    "table": {
+      "versionDetail": "生效 v{active} · {chunks} 块",
+      "empty": "暂无共享记忆，点击右上角新建第一条记忆",
+      "noMatch": "没有符合当前筛选条件的共享记忆"
+    },
+    "form": {
+      "createTitle": "新建记忆",
+      "editTitle": "编辑记忆",
+      "titleLabel": "标题",
+      "titlePlaceholder": "例如：生产 Postgres 慢查询排查手册",
+      "platformLabel": "适用平台 / 机器",
+      "platformPlaceholder": "留空表示通用；也可填机器名如 prod-db-01",
+      "tagsLabel": "标签",
+      "tagsPlaceholder": "输入后回车创建标签，最多 20 个",
+      "contentLabel": "正文（Markdown）",
+      "contentPlaceholder": "记录背景、排查步骤、结论与注意事项……",
+      "titleRequired": "请输入标题",
+      "titleMax": "标题不能超过 200 个字符",
+      "contentRequired": "请输入正文内容",
+      "tagsMax": "标签数量不能超过 20 个，单个标签不超过 50 个字符"
+    },
+    "detail": {
+      "versionInfo": "版本",
+      "activeVersion": "生效版本",
+      "chunkCount": "分块数",
+      "owner": "创建人",
+      "updatedAt": "更新时间",
+      "failedTip": "最近一次向量化失败，可点击「向量化」重试。"
+    },
+    "messages": {
+      "saveSuccess": "记忆已保存",
+      "vectorizeDispatched": "向量化任务已投递至后台执行",
+      "deleteTitle": "删除共享记忆",
+      "deleteContent": "确认删除记忆「{title}」吗？关联的向量分块也会一并删除。",
+      "deleteSuccess": "记忆已删除",
+      "editLockLostTip": "编辑锁已失效（可能超时或已被释放），当前修改无法直接保存。请先复制正文备份，关闭后重新点击「编辑」。"
     }
   }
 }

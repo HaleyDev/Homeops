@@ -1,7 +1,8 @@
-import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-
 import type { CodeReviewRun, CodeReviewRunResult } from '#/api/ai-review';
+
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
+
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import AiCodeReview from '../index.vue';
 
@@ -9,7 +10,16 @@ const api = vi.hoisted(() => ({
   getCodeReviewRunResultApi: vi.fn(),
   getCodeReviewRunsApi: vi.fn(),
 }));
+const userState = vi.hoisted(() => ({
+  roles: ['super'] as string[],
+}));
 
+vi.mock('@vben/stores', () => ({
+  useUserStore: () => ({
+    userInfo: { roles: userState.roles },
+    userRoles: userState.roles,
+  }),
+}));
 vi.mock('#/api/ai-review', () => api);
 vi.mock('#/locales', () => ({ $t: (key: string) => key }));
 
@@ -19,7 +29,8 @@ const interactionStubs = {
   Alert: { name: 'NAlert', template: '<div><slot /></div>' },
   Card: {
     name: 'NCard',
-    template: '<div><slot name="header" /><slot /></div>',
+    template:
+      '<div><slot name="header" /><slot name="header-extra" /><slot /></div>',
   },
   CodeReviewResultModal: {
     name: 'CodeReviewResultModal',
@@ -35,6 +46,12 @@ const interactionStubs = {
   CodeReviewRunTable: {
     name: 'CodeReviewRunTable',
     props: { loading: Boolean, runs: Array },
+    template: '<div />',
+  },
+  ReviewConfigModal: {
+    name: 'ReviewConfigModal',
+    props: { show: Boolean },
+    emits: ['update:show'],
     template: '<div />',
   },
 };
@@ -114,6 +131,7 @@ function setVisibility(value: 'hidden' | 'visible') {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  userState.roles = ['super'];
   api.getCodeReviewRunResultApi.mockResolvedValue(createResult());
   api.getCodeReviewRunsApi.mockResolvedValue([]);
 });
@@ -149,7 +167,7 @@ describe('AI Code Review 只读任务列表', () => {
       'RUNNING',
       'SUCCEEDED',
     ]);
-    expect(wrapper.find('button').exists()).toBe(false);
+    expect(runTable(wrapper).find('button').exists()).toBe(false);
   });
 
   it('首次请求期间显示 loading，空列表请求期间不反复闪烁', async () => {
@@ -234,6 +252,35 @@ describe('AI Code Review 只读任务列表', () => {
     expect(vi.getTimerCount()).toBe(0);
     await advance(10_000);
     expect(api.getCodeReviewRunsApi).toHaveBeenCalledTimes(2);
+  });
+
+  it('点击评审配置按钮打开配置弹窗并支持关闭', async () => {
+    const wrapper = mountPage();
+    await settle();
+
+    const modal = () => wrapper.findComponent({ name: 'ReviewConfigModal' });
+    expect(modal().props('show')).toBe(false);
+
+    await wrapper.find('button').trigger('click');
+    expect(modal().props('show')).toBe(true);
+
+    modal().vm.$emit('update:show', false);
+    await settle();
+    expect(modal().props('show')).toBe(false);
+  });
+
+  it('非超管不显示评审配置按钮且不挂载配置弹窗', async () => {
+    userState.roles = ['user'];
+    const wrapper = mountPage();
+    await settle();
+
+    expect(wrapper.find('button').exists()).toBe(false);
+    expect(wrapper.text()).not.toContain(
+      'page.aiCodeReviewPage.reviewConfig.title',
+    );
+    expect(
+      wrapper.findComponent({ name: 'ReviewConfigModal' }).exists(),
+    ).toBe(false);
   });
 
   it('查看成功任务结果，关闭弹窗后清理当前结果', async () => {

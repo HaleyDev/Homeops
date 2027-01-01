@@ -4,7 +4,7 @@
 | --- | --- |
 | 项目名 | HomeOps |
 | 文档类型 | 可执行开发计划 |
-| 维护约定 | 一个「模块 / 大 Feature」一个文件夹；一个「子 Feature」一份文档；只维护当前待办，历史已交付能力以代码和 docs 设计稿为准 |
+| 维护约定 | 一个「模块 / 大 Feature」一个文件夹；一个「子 Feature」一份文档；只维护当前待办，历史已交付能力以代码和 Obsidian 设计稿（vault `notes` 的 `homeops/` 目录）为准 |
 
 ## 目录结构
 
@@ -24,7 +24,7 @@ dev_plane/
 1. **现在要做什么**：当前要落地的范围，以及明确不做什么。
 2. **需要做哪些东西**：接口、表、服务、前端页面、配置等具体拆解。
 3. **交付内容**：可验收的交付物与验收标准。
-4. **关联文档**：通过相对链接引用 `docs/` 中的方案设计，设计契约以 docs 为准，计划只负责拆解执行。
+4. **关联文档**：通过 Obsidian 链接（`obsidian://open?vault=notes&file=...`）引用 Obsidian vault `notes` 中 `homeops/` 目录下的方案设计，设计契约以 Obsidian 文档为准，计划只负责拆解执行。
 
 状态与优先级与 [overview/features.json](../overview/features.json) 保持一致；Feature 完成后，在本文档标注完成并归档要点，不重复抄写设计全文。
 
@@ -49,6 +49,9 @@ dev_plane/
 | 系统设置 | [审计日志](system-setting/setting-audit.md) | 未开始 | P2 | M4（12-21 ~ 01-31） |
 | 日志中心 | [日志检索与采集](logcenter/log-collect.md) | 未开始 | P1 | M4（12-21 ~ 01-31） |
 | 基础设施 | [CI/CD 流水线](infra/infra-cicd.md) | 进行中 | P1 | M1（09-01 ~ 10-09） |
+| 共享记忆 | [共享记忆服务（MCP + 本地工具）总览](memory/shared-memory-mcp.md)（父 Feature `shared-memory-mcp`；Web 管理、模型、向量化、外部 MCP 4 工具与内置 `memory_assistant` 子 Agent 已完成） | 进行中 | P1 | M4（2026-12-27 ~ 2026-12-31） |
+| 共享记忆 | [共享记忆核心 Service 剩余项：密钥正则拦截](memory/memory-core-services.md)（shared-memory-mcp 子项 2 残余） | 进行中 | P1 | M4（2026-12-27 ~ 2026-12-31） |
+| 共享记忆 | [后续阶段测试与整体验收（含 `delete_memory` 待确认）](memory/memory-tests-acceptance.md)（shared-memory-mcp 子项 6 剩余） | 进行中 | P1 | M4（2026-12-27 ~ 2026-12-31） |
 
 ## 总预览
 

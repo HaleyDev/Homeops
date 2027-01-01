@@ -10,8 +10,8 @@
 
 ## 关联设计文档
 
-- 主契约：[Skill Hub 设计](../../../docs/skill-hub-design.md)
-- 运行时加载：[ADK Skills 集成设计](../../../docs/adk-skills-integration-design.md)
+- 主契约：[Skill Hub 设计](obsidian://open?vault=notes&file=homeops/skill-hub/skill-hub-design)
+- 运行时加载：[ADK Skills 集成设计](obsidian://open?vault=notes&file=homeops/ai-assistant/adk-skills-integration-design)
 
 ## 现在要做什么
 

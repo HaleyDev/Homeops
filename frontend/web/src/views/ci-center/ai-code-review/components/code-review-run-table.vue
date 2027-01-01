@@ -5,7 +5,7 @@
     :data="runs"
     :loading="loading"
     :row-key="(row: CodeReviewRun) => row.id"
-    :scroll-x="720"
+    :scroll-x="960"
   >
     <template #empty>
       <NEmpty :description="$t('page.aiCodeReviewPage.empty')" />
@@ -64,6 +64,25 @@ const columns = computed<DataTableColumns<CodeReviewRun>>(() => [
             $t(`page.aiCodeReviewPage.status.${row.status.toLowerCase()}`),
         },
       ),
+  },
+  {
+    key: 'skills',
+    title: $t('page.aiCodeReviewPage.skillsColumn'),
+    width: 200,
+    render: (row) => {
+      if (!row.skills || row.skills.length === 0) return '—';
+      return h(
+        'div',
+        { class: 'flex flex-wrap gap-1' },
+        row.skills.map((skill) =>
+          h(
+            NTag,
+            { key: `${skill.name}@${skill.version}`, size: 'small', bordered: false },
+            { default: () => `${skill.name}@${skill.version}` },
+          ),
+        ),
+      );
+    },
   },
   {
     key: 'error_message',

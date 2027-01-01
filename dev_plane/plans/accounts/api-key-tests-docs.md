@@ -6,12 +6,12 @@
 | 所属模块 | 账户与认证（backend/accounts/tests 或 tests.py + docs 收尾） |
 | 状态 / 优先级 | 已完成 / P1（`accounts/tests_api_key.py` 8 个用例通过，文档已同步） |
 | 里程碑 | M4 平台增强：2026-12-22 ~ 2027-01-05 |
-| 涉及范围 | `accounts` 测试代码、`manage.py check`、回归测试、`docs/api-key-auth-design.md` 状态回填 |
+| 涉及范围 | `accounts` 测试代码、`manage.py check`、回归测试、`homeops/accounts-auth/api-key-auth-design`（Obsidian 笔记） 状态回填 |
 | 前置依赖 | 子项 1～4 全部完成 |
 
 ## 关联设计文档
 
-- [API Key 鉴权设计](../../../docs/api-key-auth-design.md)：第 9 节（测试计划）、第 10 节（已确认的边界决策与完成核对）。
+- [API Key 鉴权设计](obsidian://open?vault=notes&file=homeops/accounts-auth/api-key-auth-design)：第 9 节（测试计划）、第 10 节（已确认的边界决策与完成核对）。
 
 ## 现在要做什么
 
@@ -45,7 +45,7 @@
    - `python manage.py check`；
    - 确认 `python manage.py makemigrations --check --dry-run` 无遗漏模型变更。
 7. **文档与看板收尾**：
-   - 更新 `docs/api-key-auth-design.md`：状态改为 `Implemented`，如有实现偏差同步字段/接口/命令描述，核对无占位符或敏感值；
+   - 更新 `homeops/accounts-auth/api-key-auth-design`（Obsidian 笔记）：状态改为 `Implemented`，如有实现偏差同步字段/接口/命令描述，核对无占位符或敏感值；
    - 本文件与子项 1～4 的计划文档标注完成要点；将 `dev_plane/overview/features.json` 中 `accounts-api-key` 及 5 个 `subFeatures` 状态改为 `done`（`plans/` 文档保留归档说明）。
 
 ## 交付内容

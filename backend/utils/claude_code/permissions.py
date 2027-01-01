@@ -29,10 +29,23 @@ DISALLOWED_TOOLS = (
 class ReadOnlyPermissionPolicy:
     """Allow workspace reads and, when configured, only the selected Skill."""
 
-    def __init__(self, *, run_id: str, workspace: Path, skill_name: str | None = None):
+    def __init__(
+        self,
+        *,
+        run_id: str,
+        workspace: Path,
+        skill_name: str | None = None,
+        skill_names: tuple[str, ...] | list[str] | None = None,
+    ):
         self.run_id = run_id
         self.workspace = workspace.resolve(strict=True)
         self.skill_name = skill_name
+        if skill_names is not None:
+            self.allowed_skills = frozenset(skill_names)
+        elif skill_name is not None:
+            self.allowed_skills = frozenset({skill_name})
+        else:
+            self.allowed_skills = frozenset()
 
     async def can_use_tool(
         self,
@@ -62,8 +75,11 @@ class ReadOnlyPermissionPolicy:
 
     def _validate_skill(self, input_data: dict[str, Any]) -> None:
         requested_skill = input_data.get('skill')
-        if self.skill_name is None or requested_skill != self.skill_name:
-            raise ValueError('Only the Skill assigned to this run may be executed.')
+        if (
+            not isinstance(requested_skill, str)
+            or requested_skill not in self.allowed_skills
+        ):
+            raise ValueError('Only the Skills assigned to this run may be executed.')
 
     def _resolve_optional_path(self, raw_path: Any) -> None:
         if raw_path is not None:
@@ -107,7 +123,7 @@ class ReadOnlyPermissionPolicy:
         logger.warning(
             'claude_code_permission_denied',
             run_id=self.run_id,
-            skill_name=self.skill_name,
+            skill_names=sorted(self.allowed_skills),
             tool_name=tool_name,
             reason=reason,
         )

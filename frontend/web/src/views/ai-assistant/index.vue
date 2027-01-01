@@ -62,7 +62,15 @@
       class="bg-card border-border flex min-w-0 flex-1 flex-col gap-2 rounded-xl border p-3"
     >
       <div class="min-h-0 flex-1">
-        <BubbleList :list="messages" class="h-full" max-height="100%">
+        <BubbleList
+          ref="bubbleListRef"
+          :btn-loading="false"
+          :list="messages"
+          :smooth-scroll="false"
+          :virtual="false"
+          class="h-full"
+          max-height="100%"
+        >
           <!-- AI 过程、Markdown 与工具入口统一渲染；用户气泡保持纯文本 -->
           <template #content="{ item }">
             <AssistantMessageContent
@@ -71,6 +79,20 @@
               :message="item"
             />
             <span v-else class="whitespace-pre-wrap">{{ item.content }}</span>
+          </template>
+          <template #backToBottom="{ scrollToBottom }">
+            <button
+              class="chat-back-to-bottom"
+              type="button"
+              @click="scrollToBottom(false)"
+            >
+              <IconifyIcon
+                aria-hidden="true"
+                class="size-3.5"
+                icon="lucide:arrow-down"
+              />
+              <span>{{ $t('page.aiAssistantBackToBottom') }}</span>
+            </button>
           </template>
         </BubbleList>
       </div>
@@ -96,6 +118,7 @@
 
 <script setup lang="ts">
 import type {
+  BubbleListInstance,
   BubbleListProps,
 } from 'vue-element-plus-x/types/BubbleList';
 import type { ConversationItem } from 'vue-element-plus-x/types/Conversations';
@@ -104,7 +127,7 @@ import type { ChatConversation, ChatMessage } from './types';
 
 import type { ChatApiMessage } from '#/api/ai';
 
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import { BubbleList, Conversations, XSender } from 'vue-element-plus-x';
 
 import { IconifyIcon } from '@vben/icons';
@@ -117,6 +140,7 @@ import {
   listSessionsApi,
   sendChatStreamApi,
 } from '#/api/ai';
+import { $t } from '#/locales';
 
 import AssistantMessageContent from './components/assistant-message-content.vue';
 import { createWelcomeMessage } from './constants';
@@ -164,6 +188,7 @@ async function handleNewConversation() {
     sessionId.value = res.session_id;
     messagesBySession.set(res.session_id, [createWelcomeMessage()]);
     messages.value = [createWelcomeMessage()];
+    scrollChatToBottom();
   } catch (error) {
     console.error('[AI] Failed to create session:', error);
     message.error('创建会话失败');
@@ -220,6 +245,7 @@ function handleDeleteConversation(targetId: string) {
             activeConversation.value = undefined;
             sessionId.value = undefined;
             messages.value = [createWelcomeMessage()];
+            scrollChatToBottom();
           }
         }
         message.success('会话已删除');
@@ -289,14 +315,37 @@ function toBubbleList(messages: ChatApiMessage[]): MessageList {
   );
 }
 
+const bubbleListRef = ref<BubbleListInstance>();
+let bottomScrollFrame: number | undefined;
+
+/**
+ * DOM 更新并排版后非平滑定位到真实底部。
+ * 虚拟滚动模式下组件按数组下标缓存气泡高度，切换/回填同长度会话会沿用旧高度，
+ * 滚到底部时落在虚高的占位空白区；非虚拟模式配合主动触底避免该问题。
+ */
+function scrollChatToBottom() {
+  if (bottomScrollFrame !== undefined) {
+    cancelAnimationFrame(bottomScrollFrame);
+    bottomScrollFrame = undefined;
+  }
+  void nextTick(() => {
+    bottomScrollFrame = requestAnimationFrame(() => {
+      bottomScrollFrame = undefined;
+      bubbleListRef.value?.scrollToBottom(false);
+    });
+  });
+}
+
 /** 展示指定会话: 有缓存直接用; 无缓存先欢迎页, 同时从后端拉历史(已拉过的不再重复请求) */
 async function showSessionMessages(id: string) {
   const cached = messagesBySession.get(id);
   if (cached) {
     messages.value = cached;
+    scrollChatToBottom();
     return;
   }
   messages.value = [createWelcomeMessage()];
+  scrollChatToBottom();
   try {
     const data = await getSessionMessagesApi(id);
     if (data.messages.length > 0) {
@@ -305,6 +354,7 @@ async function showSessionMessages(id: string) {
       // 仅当用户仍停留在此会话时才替换展示(防快速切换串台)
       if (activeConversation.value === id) {
         messages.value = list;
+        scrollChatToBottom();
       }
     } else {
       // 空会话: 保留欢迎页, 但标记已缓存, 避免每次切换都请求
@@ -373,6 +423,7 @@ async function handleSubmit(value?: unknown) {
   );
 
   streamStatus.value = '';
+  scrollChatToBottom();
   // 每个会话独立控制器: 取消只影响本会话, 切换会话不中断
   abortControllers.get(curSession)?.abort();
   const controller = new AbortController();
@@ -488,6 +539,10 @@ function handleCancel() {
 }
 
 onBeforeUnmount(() => {
+  if (bottomScrollFrame !== undefined) {
+    cancelAnimationFrame(bottomScrollFrame);
+    bottomScrollFrame = undefined;
+  }
   // 离开页面: 中止所有会话的进行中请求
   abortControllers.forEach((c) => c.abort());
   abortControllers.clear();
@@ -569,6 +624,37 @@ onBeforeUnmount(() => {
    --el-color-primary-light-9 在暗色变量表中自动变为深色调,两种主题通用 */
 .ai-assistant-page .elx-conversations-item.elx-conversations-item--active {
   background: var(--el-color-primary-light-9);
+}
+
+/* 回到底部按钮:替换库默认带常驻旋转环的写死白底按钮,统一走主题变量适配亮暗色 */
+.ai-assistant-page .chat-back-to-bottom {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  padding: 5px 12px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--el-text-color-regular);
+  cursor: pointer;
+  background: var(--el-bg-color-overlay);
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 999px;
+  box-shadow: var(--el-box-shadow-light);
+  transition:
+    color 0.2s,
+    background-color 0.2s,
+    border-color 0.2s;
+}
+
+.ai-assistant-page .chat-back-to-bottom:hover {
+  color: var(--el-color-primary);
+  background: var(--el-color-primary-light-9);
+  border-color: var(--el-color-primary-light-5);
+}
+
+.ai-assistant-page .chat-back-to-bottom:focus-visible {
+  outline: 2px solid var(--el-color-primary);
+  outline-offset: 2px;
 }
 
 /* 会话项自带 20px 右外边距(为库默认 280px 卡片宽设计),

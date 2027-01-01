@@ -10,7 +10,7 @@
 
 ## 关联设计文档
 
-- [系统设置与 LLM 配置设计](../../../docs/system-setting-llm-config-design.md)：配置模型、加密存储与既有管理接口。
+- [系统设置与 LLM 配置设计](obsidian://open?vault=notes&file=homeops/system-setting/system-setting-llm-config-design)：配置模型、加密存储与既有管理接口。
 - 暂无独立审计设计稿，实施前需补充审计事件范围与保留策略。
 
 ## 现在要做什么

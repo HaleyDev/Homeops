@@ -3,8 +3,8 @@ docker/mysql/*
 docker/postgres/data/*
 docker/redis/data/*
 docker/knowledge/*
-backend/data/knowledge/*
-backend/data/skill-hub/*
+backend/data/*
+!backend/data/system/
 
 /.env
 

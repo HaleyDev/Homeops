@@ -16,6 +16,7 @@
     "workspace": "Workspace"
   },
   "aiAssistant": "AI Assistant",
+  "aiAssistantBackToBottom": "Back to bottom",
   "ciCenter": "CI Center",
   "aiCodeReview": "AI Code Review",
   "aiCodeReviewPage": {
@@ -46,7 +47,27 @@
     "suggestions": "Suggestions",
     "findings": "Findings",
     "noFindings": "No findings",
-    "findingSuggestion": "Suggestion"
+    "findingSuggestion": "Suggestion",
+    "skillsColumn": "Review Skills",
+    "reviewConfig": {
+      "title": "Review Configuration",
+      "description": "Configured Skills are copied from Skill Hub into each run workspace as project-level Skills and cleaned up with the workspace after the run finishes.",
+      "skillSectionTitle": "Review Skills",
+      "placeholder": "Select a published custom Skill from Skill Hub",
+      "add": "Add",
+      "empty": "No review Skills configured yet",
+      "currentVersion": "Version",
+      "descriptionColumn": "Description",
+      "actions": "Actions",
+      "remove": "Remove",
+      "removeConfirm": "Remove this Skill from review configuration?",
+      "maxHint": "At most 10 Skills can be configured.",
+      "loadFailed": "Failed to load Skill configuration. Please try again later.",
+      "added": "Skill configuration added",
+      "addFailed": "Failed to add Skill. Make sure it is published and not already configured.",
+      "removed": "Skill configuration removed",
+      "removeFailed": "Failed to remove Skill. Please try again later."
+    }
   },
   "skillHub": "Skill Hub",
   "systemSetting": "System Settings",
@@ -118,6 +139,115 @@
       "tip": "Keep this key safe. You can reveal it again later via \"Reveal\".",
       "copy": "Copy Key",
       "close": "Close"
+    }
+  },
+  "agentCenter": {
+    "title": "Agent Center",
+    "mcp": {
+      "title": "MCP Hub",
+      "description": "All registered MCP services are open by default. Copy a config with one of your account's API keys into your agent client.",
+      "refresh": "Refresh",
+      "retry": "Retry",
+      "loadFailed": "Failed to load MCP services. Please try again later.",
+      "empty": "No MCP services registered",
+      "colName": "Name",
+      "colDescription": "Description",
+      "colTools": "Tools",
+      "colActions": "Actions",
+      "detail": "Details",
+      "copyConfig": "Copy Config",
+      "copied": "Config copied to clipboard",
+      "copyFailed": "Copy failed. Please copy the text manually.",
+      "detailTitle": "MCP Service Details",
+      "methodsTitle": "Methods ({count})",
+      "noTools": "No tools in this service",
+      "configTitle": "Agent Configuration",
+      "apiKeySelectLabel": "Select API Key of current account",
+      "apiKeySelectPlaceholder": "Choose from usable API keys generated under your account",
+      "manageKeys": "Manage API Keys",
+      "noApiKeyTip": "No usable API key under your account. Click \"Manage API Keys\" to create one.",
+      "keySourceHint": "Authorization: Api-Key is generated from the selected key. The plaintext key is only used locally in your browser.",
+      "generateConfig": "Generate Config"
+    }
+  },
+  "memory": {
+    "title": "Shared Memory",
+    "listTitle": "Memory List",
+    "description": "Curate operational experience, troubleshooting notes and project conventions with manual vectorization.",
+    "create": "New Memory",
+    "refresh": "Refresh",
+    "resetFilters": "Reset filters",
+    "generalPlatform": "General",
+    "editingBadge": "Editing",
+    "editingByTip": "Currently being edited by {user}; other users can view only",
+    "searchPlaceholder": "Search title or content, press Enter",
+    "tagFilterPlaceholder": "Filter by exact tag",
+    "platformFilterPlaceholder": "Filter by platform/host",
+    "statusPlaceholder": "Vectorization status",
+    "mineOnly": "Mine only",
+    "search": "Filter",
+    "status": {
+      "pending": "Pending",
+      "processing": "Vectorizing",
+      "ready": "Vectorized",
+      "failed": "Failed"
+    },
+    "columns": {
+      "title": "Title",
+      "tags": "Tags",
+      "platform": "Platform",
+      "platformOwner": "Platform / Owner",
+      "status": "Vectorization",
+      "version": "Version / Chunks",
+      "updatedAt": "Updated At",
+      "actions": "Actions"
+    },
+    "actions": {
+      "view": "View",
+      "edit": "Edit",
+      "vectorize": "Vectorize",
+      "reVectorize": "Re-vectorize",
+      "delete": "Delete",
+      "close": "Close",
+      "cancel": "Cancel",
+      "save": "Save"
+    },
+    "table": {
+      "versionDetail": "Active v{active} · {chunks} chunks",
+      "empty": "No shared memories yet. Click New Memory to create one.",
+      "noMatch": "No shared memories match the current filters"
+    },
+    "form": {
+      "createTitle": "New Memory",
+      "editTitle": "Edit Memory",
+      "titleLabel": "Title",
+      "titlePlaceholder": "e.g. Production Postgres Slow Query Runbook",
+      "platformLabel": "Platform / Host",
+      "platformPlaceholder": "Leave empty for general; or host name like prod-db-01",
+      "tagsLabel": "Tags",
+      "tagsPlaceholder": "Type and press Enter to add tags (up to 20)",
+      "contentLabel": "Content (Markdown)",
+      "contentPlaceholder": "Describe context, troubleshooting steps, conclusions and caveats...",
+      "titleRequired": "Please enter a title",
+      "titleMax": "Title must be at most 200 characters",
+      "contentRequired": "Please enter content",
+      "tagsMax": "At most 20 tags, each at most 50 characters"
+    },
+    "detail": {
+      "versionInfo": "Version",
+      "activeVersion": "Active Version",
+      "chunkCount": "Chunks",
+      "owner": "Owner",
+      "updatedAt": "Updated At",
+      "failedTip": "Last vectorization failed. Click Vectorize to retry."
+    },
+    "messages": {
+      "saveSuccess": "Memory saved",
+      "vectorizeDispatched": "Vectorization task dispatched",
+      "deleteTitle": "Delete Shared Memory",
+      "deleteContent": "Delete memory \"{title}\"? Its vector chunks will also be deleted.",
+      "deleteSuccess": "Memory deleted",
+      "editLockLostTip": "Your editing session lock is no longer valid (expired or released). Please copy your draft text, close this dialog, and click Edit again to continue."
     }
   }
 }

@@ -20,3 +20,4 @@ claude-agent-sdk==0.2.190
 jsonschema==4.26.0
 pgvector==0.4.2
 PyYAML==6.0.3
+mcp==2.4.1
