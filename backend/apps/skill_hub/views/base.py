@@ -1,6 +1,7 @@
 import json
 from django.shortcuts import get_object_or_404
-from rest_framework.exceptions import APIException, ValidationError
+from rest_framework.exceptions import APIException, PermissionDenied, ValidationError
+from .. import builtin
 from ..models import Skill
 
 
@@ -18,6 +19,11 @@ class PayloadTooLarge(APIException):
 
 def _get_skill(name):
     return get_object_or_404(Skill, name=name)
+
+
+def _reject_builtin(name):
+    if builtin.is_builtin_name(name):
+        raise PermissionDenied('Built-in Skills are read-only and managed in Git.')
 
 
 def _get_upload(request):

@@ -3,7 +3,7 @@ from django.http import HttpResponse, JsonResponse
 from rest_framework.exceptions import NotFound
 from rest_framework.permissions import AllowAny
 from rest_framework.views import APIView
-from .. import services, storage
+from .. import builtin, services, storage
 from ..models import Skill
 from .base import _get_skill
 
@@ -14,9 +14,19 @@ class DiscoveryIndexView(APIView):
     permission_classes = [AllowAny]
 
     def get(self, request):
-        items = []
+        items = [
+            {
+                'name': item['name'],
+                'description': item['description'],
+                'files': ['SKILL.md'],
+            }
+            for item in builtin.iter_builtin_skills()
+        ]
+        builtin_names = {item['name'] for item in items}
         skills = Skill.objects.prefetch_related('versions').order_by('name')
         for skill in skills:
+            if skill.name in builtin_names:
+                continue
             published = services.published_version(skill)
             if published is None:
                 continue
@@ -36,6 +46,19 @@ class DiscoveryFileView(APIView):
     permission_classes = [AllowAny]
 
     def get(self, request, name, file_path='SKILL.md'):
+        if builtin.is_builtin_name(name):
+            if file_path != 'SKILL.md':
+                raise NotFound('File not found.')
+            item = builtin.get_builtin_skill(name)
+            if item is None:
+                raise NotFound('Skill not found or has no downloadable version.')
+            response = HttpResponse(
+                item['content'], content_type='text/markdown; charset=utf-8'
+            )
+            response['ETag'] = f'"{item["sha256"]}"'
+            response['Cache-Control'] = 'public, max-age=60'
+            return response
+
         skill = _get_skill(name)
         published = services.published_version(skill)
         if published is None:

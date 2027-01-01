@@ -7,6 +7,8 @@ export interface SkillUser {
 
 export type SkillSourceType = 'archive' | 'skill_md';
 
+export type SkillKind = 'builtin' | 'custom';
+
 export interface Skill {
   can_manage: boolean;
   created_at: string;
@@ -14,7 +16,8 @@ export interface Skill {
   description: string;
   download_path: null | string;
   file_count: number;
-  id: number;
+  id: number | string;
+  kind?: SkillKind;
   name: string;
   owner: null | SkillUser;
   sha256: string;
@@ -61,6 +64,7 @@ export interface SkillValidationReport {
 
 export interface SkillListParams {
   keyword?: string;
+  kind?: SkillKind;
   page?: number;
   page_size?: number;
   tags?: string[];
@@ -81,6 +85,7 @@ export interface SkillTag {
 function serializeSkillListParams(params: SkillListParams) {
   const query = new URLSearchParams();
   if (params.keyword) query.set('keyword', params.keyword);
+  if (params.kind) query.set('kind', params.kind);
   if (params.page) query.set('page', String(params.page));
   if (params.page_size) query.set('page_size', String(params.page_size));
   for (const tag of params.tags ?? []) query.append('tag', tag);

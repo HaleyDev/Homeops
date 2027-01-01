@@ -6,39 +6,73 @@ from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import AllowAny
 from rest_framework.views import APIView
 from backend.api import ApiResponseMixin, ok
-from .. import services, storage, validators
+from .. import builtin, services, storage, validators
 from ..models import Skill, SkillVersion
 from ..pagination import SkillHubPagination
 from ..permissions import can_manage_skill
 from ..serializers import SkillListSerializer, SkillVersionSerializer
-from .base import Conflict, PayloadTooLarge, _get_skill, _get_upload, _parse_tags, _upload_errors
+from .base import (
+    Conflict,
+    PayloadTooLarge,
+    _get_skill,
+    _get_upload,
+    _parse_tags,
+    _reject_builtin,
+    _upload_errors,
+)
 
 
 class SkillListView(ApiResponseMixin, APIView):
     parser_classes = [MultiPartParser, FormParser]
 
     def get(self, request):
+        kind = request.query_params.get('kind', '').strip()
+        if kind and kind not in {'builtin', 'custom'}:
+            raise ValidationError({'kind': 'Only builtin or custom is supported.'})
+        keyword = request.query_params.get('keyword', '').strip()
+        tags = [
+            tag.strip()
+            for tag in request.query_params.getlist('tag')
+            if tag.strip()
+        ]
+
+        builtin_items = (
+            builtin.list_builtin_list_items(keyword=keyword, tags=tags)
+            if kind != 'custom'
+            else []
+        )
+        paginator = SkillHubPagination()
+        if kind == 'builtin':
+            page = paginator.paginate_queryset(builtin_items, request)
+            return paginator.get_paginated_response(page)
+
         queryset = (
             Skill.objects.select_related('owner', 'published_version')
             .prefetch_related('versions')
             .order_by('-updated_at', '-id')
         )
-        keyword = request.query_params.get('keyword', '').strip()
         if keyword:
             queryset = queryset.filter(
                 Q(name__icontains=keyword)
                 | Q(versions__description__icontains=keyword)
             ).distinct()
-        for tag in request.query_params.getlist('tag'):
-            tag = tag.strip()
-            if tag:
-                queryset = queryset.filter(tags__contains=[tag])
-        paginator = SkillHubPagination()
-        page = paginator.paginate_queryset(queryset, request)
-        serializer = SkillListSerializer(
-            page, many=True, context={'request': request}
+        for tag in tags:
+            queryset = queryset.filter(tags__contains=[tag])
+
+        if not builtin_items:
+            page = paginator.paginate_queryset(queryset, request)
+            serializer = SkillListSerializer(
+                page, many=True, context={'request': request}
+            )
+            return paginator.get_paginated_response(serializer.data)
+
+        custom_items = SkillListSerializer(
+            queryset, many=True, context={'request': request}
+        ).data
+        page = paginator.paginate_queryset(
+            [*builtin_items, *custom_items], request
         )
-        return paginator.get_paginated_response(serializer.data)
+        return paginator.get_paginated_response(page)
 
     def post(self, request):
         uploaded = _get_upload(request)
@@ -88,6 +122,7 @@ class SkillTagsView(ApiResponseMixin, APIView):
 
 class SkillDetailView(ApiResponseMixin, APIView):
     def patch(self, request, name):
+        _reject_builtin(name)
         skill = _get_skill(name)
         if not can_manage_skill(request.user, skill):
             raise PermissionDenied('Only the owner or a superuser can modify this Skill.')
@@ -104,6 +139,7 @@ class SkillDetailView(ApiResponseMixin, APIView):
         )
 
     def delete(self, request, name):
+        _reject_builtin(name)
         skill = _get_skill(name)
         if not can_manage_skill(request.user, skill):
             raise PermissionDenied('Only the owner or a superuser can delete this Skill.')
@@ -113,6 +149,11 @@ class SkillDetailView(ApiResponseMixin, APIView):
 
 class SkillVersionListView(ApiResponseMixin, APIView):
     def get(self, request, name):
+        if builtin.is_builtin_name(name):
+            item = builtin.get_builtin_version_item(name)
+            if item is None:
+                raise NotFound('Built-in Skill file not found.')
+            return ok({'items': [item]})
         skill = _get_skill(name)
         published = services.published_version(skill)
         versions = skill.versions.select_related('uploaded_by', 'skill').order_by(
@@ -131,6 +172,7 @@ class SkillVersionListView(ApiResponseMixin, APIView):
 
 class SkillVersionDetailView(ApiResponseMixin, APIView):
     def delete(self, request, name, version):
+        _reject_builtin(name)
         skill = _get_skill(name)
         if not can_manage_skill(request.user, skill):
             raise PermissionDenied('Only the owner or a superuser can delete this Skill.')
@@ -143,6 +185,7 @@ class SkillVersionDetailView(ApiResponseMixin, APIView):
 
 class SkillVersionPublishView(ApiResponseMixin, APIView):
     def post(self, request, name, version):
+        _reject_builtin(name)
         skill = _get_skill(name)
         if not can_manage_skill(request.user, skill):
             raise PermissionDenied('Only the owner or a superuser can publish versions.')
@@ -176,6 +219,18 @@ class SkillDownloadView(APIView):
         return target
 
     def get(self, request, name, version=None):
+        if builtin.is_builtin_name(name):
+            item = builtin.get_builtin_skill(name)
+            if item is None or (version is not None and version != item['version']):
+                raise NotFound('Version not found or cannot be downloaded.')
+            response = HttpResponse(
+                item['content'], content_type='text/markdown; charset=utf-8'
+            )
+            response['Content-Disposition'] = f'attachment; filename="{name}.md"'
+            response['Content-Length'] = str(item['size_bytes'])
+            response['ETag'] = f'"{item["sha256"]}"'
+            return response
+
         target = self._resolve_version(name, version)
         try:
             data = storage.resolve_key(target.storage_key).read_bytes()

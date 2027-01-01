@@ -18,6 +18,7 @@ class SkillListSerializer(serializers.BaseSerializer):
         return {
             'id': skill.id,
             'name': skill.name,
+            'kind': 'custom',
             'description': published.description if published else '',
             'current_version': published.version if published else None,
             'source_type': published.source_type if published else None,

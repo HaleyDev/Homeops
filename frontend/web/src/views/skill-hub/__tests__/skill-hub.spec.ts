@@ -10,6 +10,8 @@ import type {
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { NDataTable } from 'naive-ui';
+
 import SkillHubView from '../index.vue';
 import SkillUploadPanel from '../components/skill-upload-panel.vue';
 import SkillVersionDrawer from '../components/skill-version-drawer.vue';
@@ -531,5 +533,79 @@ describe('skill hub 列表与提示语', () => {
 
     expect(api.publishSkillVersionApi).toHaveBeenCalledWith('demo-skill', 'v1');
     expect(wrapper.emitted('changed')).toEqual([[false]]);
+  });
+
+  it('内置 Skill 只提供查看和下载，支持字符串 id 选择与预览', async () => {
+    const builtinSkill = skill({
+      can_manage: false,
+      current_version: '1.0.0',
+      download_path: '/api/skill-hub/skills/shared-memory/download/',
+      id: 'builtin-shared-memory',
+      kind: 'builtin',
+      name: 'shared-memory',
+      version_count: 1,
+    });
+    api.getSkillsApi.mockResolvedValue({
+      items: [builtinSkill],
+      page: 1,
+      page_size: 20,
+      total: 1,
+    });
+    api.getPublishedSkillMarkdownApi.mockResolvedValue('# 共享记忆指南');
+    const openSpy = vi
+      .spyOn(window, 'open')
+      .mockImplementation(() => null);
+    const wrapper = mount(SkillHubView, { global: { stubs } });
+    await settle();
+
+    const table = wrapper.findComponent(NDataTable);
+    const columns = table.props('columns') as Array<{
+      key?: string;
+      render?: (row: Skill) => VNode;
+    }>;
+    const actions = columns.find((column) => column.key === 'actions');
+    if (!actions?.render) throw new Error('未找到列表操作列');
+    const renderAction = actions.render;
+    const actionWrapper = mount({ render: () => renderAction(builtinSkill) });
+
+    expect(actionWrapper.findAll('button').map((b) => b.text())).toEqual([
+      '查看',
+      '下载',
+    ]);
+
+    await findButton(actionWrapper, '查看').trigger('click');
+    await settle();
+    expect(api.getPublishedSkillMarkdownApi).toHaveBeenCalledWith(
+      'shared-memory',
+    );
+    expect(document.body.textContent).toContain('内置版本 1.0.0');
+
+    await findButton(actionWrapper, '下载').trigger('click');
+    expect(openSpy).toHaveBeenCalledWith(
+      '/api/skill-hub/skills/shared-memory/download/',
+      '_blank',
+      'noopener',
+    );
+
+    const onChecked = (table.vm.$.vnode.props || {})['onUpdate:checkedRowKeys'] as
+      | ((keys: Array<number | string>) => void)
+      | undefined;
+    if (!onChecked) throw new Error('未绑定表格勾选回调');
+    onChecked(['builtin-shared-memory']);
+    await settle();
+    expect(wrapper.findComponent(NDataTable).props('checkedRowKeys')).toContain('builtin-shared-memory');
+  });
+
+  it('来源筛选将 kind 参数传给列表接口', async () => {
+    const wrapper = mount(SkillHubView, { global: { stubs } });
+    await settle();
+    const kindSelect = wrapper.findAllComponents({ name: 'NSelect' })[0];
+    if (!kindSelect) throw new Error('未找到来源筛选下拉框');
+    kindSelect.vm.$emit('update:value', 'builtin');
+    await settle();
+
+    expect(api.getSkillsApi).toHaveBeenLastCalledWith(
+      expect.objectContaining({ kind: 'builtin', page: 1 }),
+    );
   });
 });

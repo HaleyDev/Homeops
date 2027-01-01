@@ -27,12 +27,18 @@
         </NButton>
       </template>
 
-      <div class="mb-4 grid gap-3 md:grid-cols-2">
+      <div class="mb-4 grid gap-3 md:grid-cols-3">
         <NInput
           v-model:value="keyword"
           clearable
           placeholder="搜索名称或发布版本描述"
           @keyup.enter="searchNow"
+        />
+        <NSelect
+          v-model:value="kindFilter"
+          clearable
+          :options="kindOptions"
+          placeholder="按来源筛选（内置 / 自定义）"
         />
         <NSelect
           v-model:value="filterTags"
@@ -159,7 +165,7 @@
 <script setup lang="ts">
 import type { DataTableColumns, DataTableRowKey } from 'naive-ui';
 
-import type { Skill, SkillTag } from '#/api/skill-hub';
+import type { Skill, SkillKind, SkillTag } from '#/api/skill-hub';
 
 import {
   computed,
@@ -204,12 +210,13 @@ import {
 const skills = ref<Skill[]>([]);
 const tags = ref<SkillTag[]>([]);
 const keyword = ref('');
+const kindFilter = ref<null | SkillKind>(null);
 const filterTags = ref<string[]>([]);
 const loading = ref(false);
 const page = ref(1);
 const pageSize = ref(20);
 const total = ref(0);
-const selectedSkills = ref<Map<number, Skill>>(new Map());
+const selectedSkills = ref<Map<DataTableRowKey, Skill>>(new Map());
 const promptVisible = ref(false);
 const uploadModalVisible = ref(false);
 const editModalVisible = ref(false);
@@ -222,9 +229,14 @@ const activeSkill = ref<Skill | null>(null);
 const previewModalVisible = ref(false);
 const previewSkill = ref<Skill | null>(null);
 const uploadPanel = ref<InstanceType<typeof SkillUploadPanel> | null>(null);
-const deletingId = ref<null | number>(null);
+const deletingId = ref<DataTableRowKey | null>(null);
 let loadSequence = 0;
 let searchTimer: ReturnType<typeof setTimeout> | undefined;
+
+const kindOptions = [
+  { label: '内置技能', value: 'builtin' },
+  { label: '自定义技能', value: 'custom' },
+];
 
 const tagOptions = computed(() =>
   tags.value.map((tag) => ({
@@ -263,7 +275,12 @@ const columns: DataTableColumns<Skill> = [
     minWidth: 180,
     render: (row) =>
       h('div', [
-        h('div', { class: 'break-all font-medium' }, row.name),
+        h('div', { class: 'flex items-center gap-2' }, [
+          h('span', { class: 'break-all font-medium' }, row.name),
+          row.kind === 'builtin'
+            ? h(NTag, { size: 'small', type: 'info' }, { default: () => '内置' })
+            : null,
+        ]),
         h(
           'div',
           { class: 'text-muted-foreground mt-1 font-mono text-xs' },
@@ -308,6 +325,7 @@ const columns: DataTableColumns<Skill> = [
     key: 'version_count',
     title: '版本数',
     width: 80,
+    render: (row) => (row.kind === 'builtin' ? '—' : row.version_count),
   },
   {
     key: 'updated_at',
@@ -320,8 +338,34 @@ const columns: DataTableColumns<Skill> = [
     title: '操作',
     fixed: 'right',
     width: 280,
-    render: (row) =>
-      h('div', { class: 'flex flex-wrap gap-2' }, [
+    render: (row) => {
+      if (row.kind === 'builtin') {
+        return h('div', { class: 'flex flex-wrap gap-2' }, [
+          h(
+            NButton,
+            {
+              size: 'small',
+              text: true,
+              type: 'primary',
+              onClick: () => openPreview(row),
+            },
+            { default: () => '查看' },
+          ),
+          row.download_path
+            ? h(
+                NButton,
+                {
+                  size: 'small',
+                  text: true,
+                  type: 'primary',
+                  onClick: () => downloadSkill(row),
+                },
+                { default: () => '下载' },
+              )
+            : null,
+        ]);
+      }
+      return h('div', { class: 'flex flex-wrap gap-2' }, [
         row.status === 'ready' && row.current_version
           ? h(
               NButton,
@@ -382,11 +426,16 @@ const columns: DataTableColumns<Skill> = [
               { default: () => '删除' },
             )
           : null,
-      ]),
+      ]);
+    },
   },
 ];
 
 watch(keyword, scheduleSearch);
+watch(kindFilter, () => {
+  page.value = 1;
+  void loadSkills();
+});
 watch(filterTags, () => {
   page.value = 1;
   void loadSkills();
@@ -406,6 +455,7 @@ async function loadSkills() {
   try {
     const result = await getSkillsApi({
       keyword: keyword.value.trim() || undefined,
+      kind: kindFilter.value ?? undefined,
       page: page.value,
       page_size: pageSize.value,
       tags: filterTags.value,
@@ -471,7 +521,7 @@ function changePageSize(value: number) {
 }
 
 function updateSelection(keys: DataTableRowKey[]) {
-  const keySet = new Set(keys.map(Number));
+  const keySet = new Set(keys);
   const next = new Map(selectedSkills.value);
   for (const row of skills.value) {
     if (keySet.has(row.id) && row.status === 'ready') next.set(row.id, row);
@@ -488,6 +538,7 @@ function openUpload() {
 async function handleUploaded(name: string) {
   uploadModalVisible.value = false;
   keyword.value = '';
+  kindFilter.value = null;
   filterTags.value = [];
   page.value = 1;
   clearTimeout(searchTimer);

@@ -318,6 +318,9 @@ if not MEMORY_EDIT_LOCK_REDIS_URL:
 SKILL_HUB_ROOT = os.environ.get(
     'SKILL_HUB_ROOT', str(BASE_DIR / 'data' / 'skill-hub')
 )
+SKILL_HUB_BUILTIN_DIR = os.environ.get(
+    'SKILL_HUB_BUILTIN_DIR', str(BASE_DIR / 'data' / 'system' / 'skills')
+)
 
 
 # Static files (CSS, JavaScript, Images)

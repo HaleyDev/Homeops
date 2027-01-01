@@ -50,6 +50,16 @@ describe('api 请求', () => {
     );
   });
 
+  it('按来源 kind 序列化筛选参数', async () => {
+    await getSkillsApi({ kind: 'builtin', page: 1 });
+    const call = requestClient.get.mock.calls[0];
+    if (!call) throw new Error('未发起 Skill 列表请求');
+    const [, config] = call;
+    expect(config.paramsSerializer.serialize({ kind: 'builtin', page: 1 })).toBe(
+      'kind=builtin&page=1',
+    );
+  });
+
   it('通过 Discovery 按名称读取发布版本的 SKILL.md', async () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,

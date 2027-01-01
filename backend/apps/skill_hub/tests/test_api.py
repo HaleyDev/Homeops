@@ -32,8 +32,11 @@ class SkillHubApiTests(TestCase):
     def setUp(self):
         self.temporary_directory = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary_directory.cleanup)
+        builtin_dir = Path(self.temporary_directory.name) / 'builtin-empty'
+        builtin_dir.mkdir()
         self.settings_override = override_settings(
-            SKILL_HUB_ROOT=self.temporary_directory.name
+            SKILL_HUB_ROOT=self.temporary_directory.name,
+            SKILL_HUB_BUILTIN_DIR=str(builtin_dir),
         )
         self.settings_override.enable()
         self.addCleanup(self.settings_override.disable)

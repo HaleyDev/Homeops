@@ -1,5 +1,5 @@
 from django.db import IntegrityError, transaction
-from .. import storage, validators
+from .. import builtin, storage, validators
 from ..archives import MAX_UPLOAD_BYTES, collect_skill
 from ..models import Skill, SkillVersion
 from ..permissions import can_manage_skill
@@ -107,6 +107,8 @@ def upload_skill(uploaded_file, version, raw_tags, user):
         raise InvalidUploadError(report)
 
     name = report['name']
+    if builtin.is_builtin_name(name):
+        raise ConflictError(f'Skill name "{name}" is reserved by a built-in Skill.')
     zip_bytes = storage.build_zip(name, collected.files)
     if len(zip_bytes) > MAX_UPLOAD_BYTES:
         report['valid'] = False
@@ -211,6 +213,9 @@ def tag_summary():
     counts = {}
     for tags in Skill.objects.values_list('tags', flat=True):
         for tag in tags or []:
+            counts[tag] = counts.get(tag, 0) + 1
+    for item in builtin.iter_builtin_skills():
+        for tag in item['tags']:
             counts[tag] = counts.get(tag, 0) + 1
     return [{'name': tag, 'count': counts[tag]} for tag in sorted(counts)]
 
