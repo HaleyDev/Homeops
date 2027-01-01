@@ -83,7 +83,13 @@ make dev-down
 - **Merge Request 门禁**：目标分支为 `main` 或 `dev` 的 MR 会执行 AI Code Review 流程（触发评审 → 查询结果 → 回写评论），评审不通过则阻塞合并。评审链路依赖 CI/CD 变量 `HOMEOPS_API_KEY` 与 `HOMEOPS_URL`。
 - **合入 `main` 自动部署**：push 到 `main`（如合入 `main`），或在 GitLab 页面对 `main` 手动执行 **Run pipeline** 时，由 `gti-host` shell Runner（部署服务器本机）执行 `deploy` 任务，拉取 `DEPLOY_DIR` 中 Compose 配置指定的最新镜像并更新服务。
 
-CI 只负责拉取已有镜像部署，不负责构建或推送镜像。由于仓库的生产 Compose 默认把 `./backend` 挂载到容器 `/homeops`，`deploy` 任务会生成一个用完即删的临时 Compose 覆盖文件（`volumes: !override`），仅对本次部署移除 `backend`、`homeops-mcp`、`celery-worker` 的源码挂载，保留 `DEPLOY_DIR` 下的知识库与日志目录挂载。这样后端代码和依赖都来自同一个拉取的镜像，无需同步 `DEPLOY_DIR` 源码，也不会因镜像依赖版本与宿主源码不一致而出错。
+CI 只负责拉取已有镜像部署，不负责构建或推送镜像。由于仓库的生产 Compose 默认把 `./backend` 挂载到容器 `/homeops`，`deploy` 任务会生成一个用完即删的临时 Compose 覆盖文件（`volumes: !override`），仅对本次部署移除 `backend`、`homeops-mcp`、`celery-worker` 的整目录源码挂载。这样后端代码和依赖都来自同一个拉取的镜像，无需同步 `DEPLOY_DIR` 源码。
+
+业务数据的持久化挂载会保留：
+
+- **知识库与日志**：继续分别挂载 `$DEPLOY_DIR/docker/knowledge` → `/data/knowledge` 和 `$DEPLOY_DIR/logs` → `/homeops/logs`。
+- **Skill Hub 上传的 ZIP 包**：默认存储根目录 `/homeops/data/skill-hub` 原先依赖源码挂载才落在宿主机，因此覆盖文件会显式设置 `SKILL_HUB_ROOT=/data/skill-hub` 并把 `$DEPLOY_DIR/backend/data/skill-hub`（原默认宿主存储目录）挂载到 `/data/skill-hub`，确保已有 Skill 包继续可见且重建容器后不丢失。
+- **内置 Skill 与 AI Review 临时工作区**：内置 Skill Markdown 随镜像打包发布，直接读取镜像内版本；AI Review 工作区属于任务结束即清理的临时检出目录，无需持久化挂载。
 
 自动部署需满足以下前提：
 

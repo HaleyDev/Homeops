@@ -87,12 +87,16 @@ deploy:
         exit 1
       fi
       # Run image-baked code instead of masking /homeops with DEPLOY_DIR/backend.
+      mkdir -p "$DEPLOY_DIR/backend/data/skill-hub" "$DEPLOY_DIR/docker/knowledge" "$DEPLOY_DIR/logs"
       override_file="$(mktemp)"
       trap 'rm -f "$override_file"' EXIT
       cat > "$override_file" <<EOF
       services:
         backend:
+          environment:
+            SKILL_HUB_ROOT: /data/skill-hub
           volumes: !override
+            - "$DEPLOY_DIR/backend/data/skill-hub:/data/skill-hub"
             - "$DEPLOY_DIR/docker/knowledge:/data/knowledge"
             - "$DEPLOY_DIR/logs:/homeops/logs"
         homeops-mcp:
