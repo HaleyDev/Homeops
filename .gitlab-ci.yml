@@ -1,28 +1,72 @@
 # GitLab CI
-# Runner: gti-host（跑在部署服务器 192.168.199.123 本机）
+# Runner: gti-host（跑在部署服务器 192.168.199.123 本机，shell executor）
 #
-# 只负责构建镜像并推送到 Harbor，不做部署：
-# - push 到 main 自动触发 build-and-push
-# - GitLab 页面 Run pipeline 也可手动触发
-# 部署由服务器侧自行执行（docker compose pull && docker compose up -d）
+# 触发规则：只有目标分支是 main 或 dev 的 MR 才运行 AI Code Review 门禁流水线
+# 流程：触发评审 → 查询结果 → 回写评论到 MR
+#
+# Code Review 门禁说明：
+# - REVIEW_GATE=true 时，评审非 SUCCEEDED 或存在 REVIEW_BLOCK_SEVERITIES（默认 critical,high）问题即判失败
+# - code-review:comment 设了 when: always，门禁未过时也会先把评审意见回写到 MR，方便修改
+# - 配合 GitLab 项目「Pipelines must succeed」实现 CI 通过后才能合入代码
+#
+# CI/CD 变量（已在 GitLab Settings → CI/CD → Variables 配置，YAML 中不重复声明）：
+# - HOMEOPS_API_KEY（HomeOps 用户 API Key，对应 Authorization: Api-Key）
+# - HOMEOPS_URL（HomeOps 后端地址）
+
+include:
+  - project: ci/gitlab-ci-common
+    ref: main
+    file: /templates/code-review.yml
 
 stages:
-  - build
+  - review-trigger
+  - review-query
+  - review-comment
 
 variables:
-  REGISTRY: 192.168.199.123:2233
   GIT_CLEAN_FLAGS: -ffdx -e docker/mysql/ -e docker/postgres/data/ -e docker/redis/data/
+  CODE_REVIEW_COMMON_REF: "main"
+  REVIEW_GATE: "true"
 
 workflow:
   rules:
-    - if: $CI_PIPELINE_SOURCE == "web"
-    - if: $CI_COMMIT_BRANCH == "main"
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && ($CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main" || $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "dev")'
+    - when: never
 
-build-and-push:
-  stage: build
+.code-review:gti-host:
   tags: [gti-host]
+  # gti-host 是 shell executor，忽略 image，且宿主机可能只有 python3 没有 python 命令
+  before_script:
+    - |
+      if ! command -v python >/dev/null 2>&1; then
+        shim_dir="$(mktemp -d)"
+        ln -s "$(command -v python3)" "$shim_dir/python"
+        export PATH="$shim_dir:$PATH"
+      fi
+
+code-review:trigger:
+  extends: [.code-review:trigger, .code-review:gti-host]
+  stage: review-trigger
+  needs: []
   rules:
-    - if: $CI_PIPELINE_SOURCE == "web"
-    - if: $CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE == "push"
-  script:
-    - make release
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+
+code-review:query:
+  extends: [.code-review:query, .code-review:gti-host]
+  stage: review-query
+  needs: ["code-review:trigger"]
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+
+code-review:comment:
+  extends: [.code-review:comment, .code-review:gti-host]
+  stage: review-comment
+  needs:
+    - job: "code-review:trigger"
+      artifacts: true
+    - job: "code-review:query"
+      optional: true
+      artifacts: false
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: always
