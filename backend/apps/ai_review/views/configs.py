@@ -1,11 +1,11 @@
 from rest_framework import mixins, status, viewsets
 from rest_framework.exceptions import ValidationError
-from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from backend.api import ApiResponseMixin, ok
 
 from ..models import CodeReviewConfigEntry
+from ..permissions import IsSuperuser
 from ..serializers import ConfigEntryCreateSerializer, ConfigEntrySerializer
 from ..services import (
     ReviewConfigConflictError,
@@ -21,7 +21,7 @@ class ConfigEntryViewSet(
 ):
     """Code Review 全局评审 Skill 配置的列表、添加与移除。"""
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsSuperuser]
     serializer_class = ConfigEntrySerializer
     http_method_names = ['get', 'post', 'delete', 'head', 'options']
 

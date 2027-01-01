@@ -1,7 +1,8 @@
-import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-
 import type { CodeReviewRun, CodeReviewRunResult } from '#/api/ai-review';
+
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
+
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import AiCodeReview from '../index.vue';
 
@@ -9,7 +10,16 @@ const api = vi.hoisted(() => ({
   getCodeReviewRunResultApi: vi.fn(),
   getCodeReviewRunsApi: vi.fn(),
 }));
+const userState = vi.hoisted(() => ({
+  roles: ['super'] as string[],
+}));
 
+vi.mock('@vben/stores', () => ({
+  useUserStore: () => ({
+    userInfo: { roles: userState.roles },
+    userRoles: userState.roles,
+  }),
+}));
 vi.mock('#/api/ai-review', () => api);
 vi.mock('#/locales', () => ({ $t: (key: string) => key }));
 
@@ -121,6 +131,7 @@ function setVisibility(value: 'hidden' | 'visible') {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  userState.roles = ['super'];
   api.getCodeReviewRunResultApi.mockResolvedValue(createResult());
   api.getCodeReviewRunsApi.mockResolvedValue([]);
 });
@@ -256,6 +267,20 @@ describe('AI Code Review 只读任务列表', () => {
     modal().vm.$emit('update:show', false);
     await settle();
     expect(modal().props('show')).toBe(false);
+  });
+
+  it('非超管不显示评审配置按钮且不挂载配置弹窗', async () => {
+    userState.roles = ['user'];
+    const wrapper = mountPage();
+    await settle();
+
+    expect(wrapper.find('button').exists()).toBe(false);
+    expect(wrapper.text()).not.toContain(
+      'page.aiCodeReviewPage.reviewConfig.title',
+    );
+    expect(
+      wrapper.findComponent({ name: 'ReviewConfigModal' }).exists(),
+    ).toBe(false);
   });
 
   it('查看成功任务结果，关闭弹窗后清理当前结果', async () => {

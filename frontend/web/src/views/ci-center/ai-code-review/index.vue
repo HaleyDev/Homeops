@@ -12,7 +12,12 @@
         {{ $t('page.aiCodeReviewPage.listTitle') }}
       </template>
       <template #header-extra>
-        <NButton size="small" secondary @click="configVisible = true">
+        <NButton
+          v-if="isSuperuser"
+          size="small"
+          secondary
+          @click="configVisible = true"
+        >
           {{ $t('page.aiCodeReviewPage.reviewConfig.title') }}
         </NButton>
       </template>
@@ -29,6 +34,7 @@
     </NCard>
 
     <ReviewConfigModal
+      v-if="isSuperuser"
       :show="configVisible"
       @update:show="configVisible = $event"
     />
@@ -48,12 +54,15 @@
 import type { CodeReviewRun, CodeReviewRunResult } from '#/api/ai-review';
 
 import {
+  computed,
   onActivated,
   onBeforeUnmount,
   onDeactivated,
   onMounted,
   ref,
 } from 'vue';
+
+import { useUserStore } from '@vben/stores';
 
 import { NAlert, NButton, NCard } from 'naive-ui';
 
@@ -68,6 +77,12 @@ import CodeReviewRunTable from './components/code-review-run-table.vue';
 import ReviewConfigModal from './components/review-config-modal.vue';
 
 const POLL_INTERVAL = 5000;
+
+const userStore = useUserStore();
+const isSuperuser = computed(() => {
+  const roles = userStore.userInfo?.roles ?? userStore.userRoles ?? [];
+  return roles.includes('super');
+});
 
 const configVisible = ref(false);
 const runs = ref<CodeReviewRun[]>([]);

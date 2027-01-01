@@ -71,7 +71,32 @@ class CodeReviewConfigEntryApiTests(SkillFactoryMixin, APITestCase):
             401,
         )
 
+    def test_requires_superuser(self):
+        skill, _ = self._create_skill('normal-user-skill', user=self.user)
+        entry = CodeReviewConfigEntry.objects.create(skill=skill)
+        normal_client = APIClient()
+        normal_client.force_authenticate(self.user)
+
+        self.assertEqual(normal_client.get(self.url).status_code, 403)
+        self.assertEqual(
+            normal_client.post(
+                self.url, {'skill_name': skill.name}, format='json'
+            ).status_code,
+            403,
+        )
+        self.assertEqual(
+            normal_client.delete(f"{self.url}{entry.id}/").status_code, 403
+        )
+        self.assertEqual(
+            normal_client.get('/api/ai-review/runs/').status_code, 200
+        )
+        self.assertEqual(CodeReviewConfigEntry.objects.count(), 1)
+
     def test_crud_and_validation_rules(self):
+        admin = get_user_model().objects.create_superuser(
+            username='cfg_admin', password='Pass12345!'
+        )
+        self.client.force_authenticate(admin)
         self._create_skill('django-style', user=self.user)
         Skill.objects.create(name='draft-only', owner=self.user)
 
@@ -113,6 +138,10 @@ class CodeReviewConfigEntryApiTests(SkillFactoryMixin, APITestCase):
         self.assertFalse(CodeReviewConfigEntry.objects.exists())
 
     def test_enforces_max_count_limit(self):
+        admin = get_user_model().objects.create_superuser(
+            username='cfg_limit_admin', password='Pass12345!'
+        )
+        self.client.force_authenticate(admin)
         for index in range(MAX_REVIEW_SKILLS):
             self._create_skill(f'rule-{index}', user=self.user)
         CodeReviewConfigEntry.objects.bulk_create(
