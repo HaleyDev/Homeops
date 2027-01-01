@@ -1,17 +1,19 @@
 # GitLab CI
 # Runner: gti-host（跑在部署服务器 192.168.199.123 本机，shell executor）
 #
-# 触发规则：只有目标分支是 main 或 dev 的 MR 才运行 AI Code Review 门禁流水线
-# 流程：触发评审 → 查询结果 → 回写评论到 MR
+# 触发规则：
+# - 目标分支是 main 或 dev 的 MR：运行 AI Code Review 门禁流水线（触发 → 查询 → 回写评论）
+# - push 到 main（如合入 main）或在 main 分支手动 Run pipeline：拉取已有镜像并自动部署到生产环境
 #
 # Code Review 门禁说明：
 # - REVIEW_GATE=true 时，评审非 SUCCEEDED 或存在 REVIEW_BLOCK_SEVERITIES（默认 critical,high）问题即判失败
 # - code-review:comment 设了 when: always，门禁未过时也会先把评审意见回写到 MR，方便修改
 # - 配合 GitLab 项目「Pipelines must succeed」实现 CI 通过后才能合入代码
 #
-# CI/CD 变量（已在 GitLab Settings → CI/CD → Variables 配置，YAML 中不重复声明）：
-# - HOMEOPS_API_KEY（HomeOps 用户 API Key，对应 Authorization: Api-Key）
-# - HOMEOPS_URL（HomeOps 后端地址）
+# CI/CD 变量（在 GitLab Settings → CI/CD → Variables 配置，YAML 中不重复声明）：
+# - HOMEOPS_API_KEY（HomeOps 用户 API Key，对应 Authorization: Api-Key，仅评审使用）
+# - HOMEOPS_URL（HomeOps 后端地址，仅评审使用）
+# - DEPLOY_DIR（生产自动部署必填：部署机上包含 .env 的持久化部署目录）
 
 include:
   - project: ci/gitlab-ci-common
@@ -22,6 +24,7 @@ stages:
   - review-trigger
   - review-query
   - review-comment
+  - deploy
 
 variables:
   GIT_CLEAN_FLAGS: -ffdx -e docker/mysql/ -e docker/postgres/data/ -e docker/redis/data/
@@ -31,6 +34,7 @@ variables:
 workflow:
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && ($CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main" || $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "dev")'
+    - if: '$CI_COMMIT_BRANCH == "main" && ($CI_PIPELINE_SOURCE == "push" || $CI_PIPELINE_SOURCE == "web")'
     - when: never
 
 .code-review:gti-host:
@@ -70,3 +74,20 @@ code-review:comment:
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
       when: always
+
+deploy:
+  stage: deploy
+  tags: [gti-host]
+  needs: []
+  resource_group: production
+  script:
+    - |
+      if [ -z "${DEPLOY_DIR:-}" ] || [ ! -f "$DEPLOY_DIR/.env" ]; then
+        echo "DEPLOY_DIR must be set to a directory containing the production .env file" >&2
+        exit 1
+      fi
+      cd "$DEPLOY_DIR"
+      docker compose pull
+      docker compose up -d
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main" && ($CI_PIPELINE_SOURCE == "push" || $CI_PIPELINE_SOURCE == "web")'
