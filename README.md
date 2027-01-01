@@ -88,7 +88,7 @@ CI 只负责拉取已有镜像部署，不负责构建或推送镜像。由于�
 业务数据的持久化挂载会保留：
 
 - **知识库与日志**：继续分别挂载 `$DEPLOY_DIR/docker/knowledge` → `/data/knowledge` 和 `$DEPLOY_DIR/logs` → `/homeops/logs`。
-- **Skill Hub 上传的 ZIP 包**：默认存储根目录 `/homeops/data/skill-hub` 原先依赖源码挂载才落在宿主机，因此覆盖文件会显式设置 `SKILL_HUB_ROOT=/data/skill-hub` 并把 `$DEPLOY_DIR/backend/data/skill-hub`（原默认宿主存储目录）挂载到 `/data/skill-hub`，确保已有 Skill 包继续可见且重建容器后不丢失。
+- **Skill Hub 上传的 ZIP 包**：`backend` 负责上传与下载，AI Review 的 Celery 任务还会通过 `_prepare_review_skills` 读取 ZIP 并导出到评审工作区，因此 `backend`、`homeops-mcp`、`celery-worker` 会统一设置 `SKILL_HUB_ROOT=/data/skill-hub`，并把 `$DEPLOY_DIR/backend/data/skill-hub`（原默认宿主存储目录）挂载到 `/data/skill-hub`，确保三个服务读取同一份已有 Skill 包且重建容器后不丢失。
 - **内置 Skill 与 AI Review 临时工作区**：内置 Skill Markdown 随镜像打包发布，直接读取镜像内版本；AI Review 工作区属于任务结束即清理的临时检出目录，无需持久化挂载。
 
 自动部署需满足以下前提：

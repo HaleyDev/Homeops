@@ -92,6 +92,7 @@ deploy:
       trap 'rm -f "$override_file"' EXIT
       cat > "$override_file" <<EOF
       services:
+        # Skill Hub archives are uploaded by backend and read by AI Review Celery tasks.
         backend:
           environment:
             SKILL_HUB_ROOT: /data/skill-hub
@@ -100,10 +101,16 @@ deploy:
             - "$DEPLOY_DIR/docker/knowledge:/data/knowledge"
             - "$DEPLOY_DIR/logs:/homeops/logs"
         homeops-mcp:
+          environment:
+            SKILL_HUB_ROOT: /data/skill-hub
           volumes: !override
+            - "$DEPLOY_DIR/backend/data/skill-hub:/data/skill-hub"
             - "$DEPLOY_DIR/logs:/homeops/logs"
         celery-worker:
+          environment:
+            SKILL_HUB_ROOT: /data/skill-hub
           volumes: !override
+            - "$DEPLOY_DIR/backend/data/skill-hub:/data/skill-hub"
             - "$DEPLOY_DIR/docker/knowledge:/data/knowledge"
             - "$DEPLOY_DIR/logs:/homeops/logs"
       EOF
