@@ -231,6 +231,8 @@ export interface SystemNotification {
   extra_data: Record<string, unknown>;
   id: number;
   link: string;
+  recipient_id: null | number;
+  recipient_name: string;
   status: NotificationStatus;
   title: string;
 }

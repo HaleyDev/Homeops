@@ -16,6 +16,7 @@
     "notificationEmpty": "No notifications yet",
     "notificationUnread": "Unread",
     "notificationRead": "Read",
+    "notificationDirectedTo": "Only for {name}",
     "timeJustNow": "Just now",
     "timeMinutesAgo": "{count}m ago",
     "timeHoursAgo": "{count}h ago",
@@ -107,6 +108,13 @@
     "findings": "Findings",
     "noFindings": "No findings",
     "findingSuggestion": "Suggestion",
+    "severity": {
+      "critical": "Critical",
+      "high": "High",
+      "medium": "Medium",
+      "low": "Low",
+      "info": "Info"
+    },
     "skillsColumn": "Review Skills",
     "reviewConfig": {
       "title": "Review Configuration",

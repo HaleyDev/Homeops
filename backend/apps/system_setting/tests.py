@@ -14,6 +14,7 @@ from .models import (
     LLMProvider,
     ModelType,
     Notification,
+    NotificationReadStatus,
     SelectionCategory,
 )
 from .services import (
@@ -556,7 +557,11 @@ class NotificationTests(TestCase):
             event_type="knowledge.document_uploaded",
             title="未读知识库",
         )
-        self.assertEqual(first.status, Notification.STATUS_UNREAD)
+        self.assertIsNone(first.recipient)
+        self.assertEqual(
+            NotificationReadStatus.objects.filter(notification=first).count(),
+            0,
+        )
 
         url = "/api/system-setting/notifications/"
         self.assertIn(
@@ -569,8 +574,12 @@ class NotificationTests(TestCase):
         read_resp = self.client.post(f"{url}{first.id}/read/")
         self.assertEqual(read_resp.status_code, 200)
         self.assertEqual(read_resp.data["data"]["item"]["status"], "read")
-        first.refresh_from_db()
-        self.assertEqual(first.status, Notification.STATUS_READ)
+        self.assertTrue(
+            NotificationReadStatus.objects.filter(
+                notification=first,
+                user=self.user,
+            ).exists(),
+        )
 
         unread_resp = self.client.get(url, {"status": "unread"})
         self.assertEqual(unread_resp.status_code, 200)
@@ -583,12 +592,117 @@ class NotificationTests(TestCase):
         all_resp = self.client.post(f"{url}read-all/")
         self.assertEqual(all_resp.status_code, 200)
         self.assertEqual(all_resp.data["data"]["updated"], 1)
-        second.refresh_from_db()
-        self.assertEqual(second.status, Notification.STATUS_READ)
         self.assertEqual(
-            Notification.objects.filter(status=Notification.STATUS_UNREAD).count(),
+            NotificationReadStatus.objects.filter(user=self.user).count(),
+            2,
+        )
+
+    def test_read_status_isolated_per_user_and_directed_recipient(self):
+        other_user = get_user_model().objects.create_user(
+            username="bob",
+            first_name="李四",
+            password="password",
+        )
+        broadcast = create_notification(
+            event_type=EVENT_TYPE_MEMORY_CREATED,
+            title="全员通知",
+            actor=self.user,
+        )
+        for_bob = create_notification(
+            event_type=EVENT_TYPE_MEMORY_CREATED,
+            title="仅李四可见",
+            actor=self.user,
+            recipient=other_user,
+        )
+        for_alice = create_notification(
+            event_type=EVENT_TYPE_MEMORY_CREATED,
+            title="仅张三可见",
+            recipient=self.user,
+        )
+        url = "/api/system-setting/notifications/"
+
+        # 张三只能看到广播与发给自己的定向通知
+        self.client.force_authenticate(self.user)
+        alice_list = self.client.get(url).data["data"]["items"]
+        self.assertEqual(
+            {item["id"] for item in alice_list},
+            {broadcast.id, for_alice.id},
+        )
+        alice_by_id = {item["id"]: item for item in alice_list}
+        self.assertEqual(alice_by_id[broadcast.id]["status"], "unread")
+        self.assertIsNone(alice_by_id[broadcast.id]["recipient_id"])
+        self.assertEqual(alice_by_id[for_alice.id]["recipient_id"], self.user.id)
+        self.assertEqual(alice_by_id[for_alice.id]["recipient_name"], "张三")
+
+        # 张三标记已读后，李四看同一广播仍是未读
+        read_resp = self.client.post(f"{url}{broadcast.id}/read/")
+        self.assertEqual(read_resp.data["data"]["item"]["status"], "read")
+        self.assertEqual(self.client.post(f"{url}{broadcast.id}/read/").status_code, 200)
+        self.assertEqual(NotificationReadStatus.objects.count(), 1)
+
+        alice_unread = self.client.get(url, {"status": "unread"}).data["data"]["items"]
+        self.assertEqual([item["id"] for item in alice_unread], [for_alice.id])
+
+        # 张三尝试标记李四的定向通知返回 404 且不产生已读记录
+        self.assertEqual(
+            self.client.post(f"{url}{for_bob.id}/read/").status_code,
+            404,
+        )
+        self.assertFalse(
+            NotificationReadStatus.objects.filter(notification=for_bob).exists(),
+        )
+
+        # 数据库唯一约束兜底：同一用户同一通知不能重复写已读记录
+        with self.assertRaises(IntegrityError):
+            with transaction.atomic():
+                NotificationReadStatus.objects.create(
+                    notification=broadcast,
+                    user=self.user,
+                )
+
+        self.client.force_authenticate(other_user)
+        bob_list = self.client.get(url).data["data"]["items"]
+        self.assertEqual(
+            {item["id"] for item in bob_list},
+            {broadcast.id, for_bob.id},
+        )
+        bob_by_id = {item["id"]: item for item in bob_list}
+        self.assertEqual(bob_by_id[broadcast.id]["status"], "unread")
+        self.assertEqual(
+            self.client.post(f"{url}{for_alice.id}/read/").status_code,
+            404,
+        )
+
+        # 李四 read-all 只更新自己可见的未读，不影响张三
+        bob_all = self.client.post(f"{url}read-all/")
+        self.assertEqual(bob_all.data["data"]["updated"], 2)
+        self.assertEqual(
+            self.client.get(url, {"status": "unread"}).data["data"]["items"],
+            [],
+        )
+        self.assertEqual(
+            self.client.post(f"{url}read-all/").data["data"]["updated"],
             0,
         )
+
+        self.client.force_authenticate(self.user)
+        alice_still_unread = self.client.get(
+            url,
+            {"status": "unread"},
+        ).data["data"]["items"]
+        self.assertEqual(
+            [item["id"] for item in alice_still_unread],
+            [for_alice.id],
+        )
+
+        # 未保存的接收人拒绝入库，避免意外退化为全员广播
+        unsaved_user = get_user_model()(username="unsaved")
+        with self.assertRaises(ValueError):
+            create_notification(
+                event_type="custom.event",
+                title="非法接收人",
+                recipient=unsaved_user,
+            )
 
     def test_memory_create_writes_notification_after_commit(self):
         from apps.memory.services import create_memory_document

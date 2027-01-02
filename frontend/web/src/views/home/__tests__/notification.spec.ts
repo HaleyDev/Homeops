@@ -45,6 +45,8 @@ function makeNotification(
     content: `张三 录入了共享记忆「记忆 ${id}」`,
     actor: 1,
     actor_name: '张三',
+    recipient_id: null,
+    recipient_name: '',
     link: '/agent-center/memory',
     extra_data: {},
     created_at: new Date().toISOString(),
@@ -178,6 +180,28 @@ describe('消息通知 store 与首页面板', () => {
     expect(wrapper.find('[data-testid="notification-item-8"]').text()).toContain(
       'page.home.notificationRead',
     );
+  });
+
+  it('定向通知展示仅发给接收人标识，广播通知不展示', async () => {
+    getNotificationsMock.mockResolvedValue({
+      items: [
+        makeNotification(10, {
+          recipient_id: 2,
+          recipient_name: '李四',
+        }),
+        makeNotification(11),
+      ],
+    });
+
+    const wrapper = mount(NotificationPanel);
+    await flushPromises();
+
+    expect(
+      wrapper.find('[data-testid="notification-directed-10"]').text(),
+    ).toContain('page.home.notificationDirectedTo(李四)');
+    expect(
+      wrapper.find('[data-testid="notification-directed-11"]').exists(),
+    ).toBe(false);
   });
 
   it('面板处理空态与失败重试', async () => {

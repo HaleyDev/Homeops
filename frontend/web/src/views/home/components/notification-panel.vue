@@ -81,6 +81,17 @@
                     : $t('page.home.notificationRead')
                 }}
               </span>
+              <span
+                v-if="item.recipient_id !== null"
+                class="bg-muted text-muted-foreground shrink-0 rounded px-1.5 py-0.5 text-xs"
+                :data-testid="`notification-directed-${item.id}`"
+              >
+                {{
+                  $t('page.home.notificationDirectedTo', {
+                    name: item.recipient_name,
+                  })
+                }}
+              </span>
             </div>
             <span class="text-muted-foreground shrink-0 text-xs">
               {{ formatNotificationTime(item.created_at) }}

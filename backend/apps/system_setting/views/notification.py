@@ -21,6 +21,7 @@ class NotificationListView(ApiResponseMixin, APIView):
         query_serializer.is_valid(raise_exception=True)
         params = query_serializer.validated_data
         items = list_notifications(
+            user=request.user,
             limit=params['limit'],
             event_type=params.get('event_type'),
             status=params.get('status'),
@@ -33,7 +34,7 @@ class NotificationReadView(ApiResponseMixin, APIView):
     http_method_names = ['post', 'head', 'options']
 
     def post(self, request, pk):
-        notification = mark_notification_read(pk)
+        notification = mark_notification_read(pk, user=request.user)
         if notification is None:
             raise NotFound('Notification not found.')
         return ok({'item': NotificationSerializer(notification).data})
@@ -44,5 +45,5 @@ class NotificationMarkAllReadView(ApiResponseMixin, APIView):
     http_method_names = ['post', 'head', 'options']
 
     def post(self, request):
-        updated = mark_all_notifications_read()
+        updated = mark_all_notifications_read(user=request.user)
         return ok({'updated': updated})

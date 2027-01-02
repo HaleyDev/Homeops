@@ -22,6 +22,7 @@ from .notification import (
     mark_all_notifications_read,
     mark_notification_read,
     resolve_user_display_name,
+    visible_notifications_for,
 )
 
 __all__ = [
@@ -33,6 +34,7 @@ __all__ = [
     'mark_all_notifications_read',
     'mark_notification_read',
     'resolve_user_display_name',
+    'visible_notifications_for',
     'ModelConfigurationError',
     'SelectionError',
     'EffectiveModelConfig',
