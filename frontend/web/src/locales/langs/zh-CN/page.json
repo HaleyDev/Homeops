@@ -16,6 +16,7 @@
     "notificationEmpty": "暂无通知",
     "notificationUnread": "未读",
     "notificationRead": "已读",
+    "notificationDirectedTo": "仅发给 {name}",
     "timeJustNow": "刚刚",
     "timeMinutesAgo": "{count} 分钟前",
     "timeHoursAgo": "{count} 小时前",
@@ -107,6 +108,13 @@
     "findings": "问题明细",
     "noFindings": "未发现问题",
     "findingSuggestion": "建议",
+    "severity": {
+      "critical": "严重",
+      "high": "高危",
+      "medium": "中危",
+      "low": "低危",
+      "info": "提示"
+    },
     "skillsColumn": "评审 Skills",
     "reviewConfig": {
       "title": "评审配置",

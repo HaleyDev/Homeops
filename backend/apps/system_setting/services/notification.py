@@ -1,6 +1,9 @@
 """Generic notification write and query services."""
 
-from ..models import Notification
+from django.db import transaction
+from django.db.models import Exists, OuterRef, Q
+
+from ..models import Notification, NotificationReadStatus
 
 EVENT_TYPE_MEMORY_CREATED = 'memory.created'
 EVENT_TYPE_KNOWLEDGE_DOCUMENT_UPLOADED = 'knowledge.document_uploaded'
@@ -23,6 +26,7 @@ def create_notification(
     actor=None,
     link: str = '',
     extra_data: dict | None = None,
+    recipient=None,
 ) -> Notification:
     clean_type = (event_type or '').strip()
     clean_title = (title or '').strip()
@@ -36,6 +40,8 @@ def create_notification(
         raise ValueError('Notification content must be at most 500 characters.')
     if len(clean_link) > 500:
         raise ValueError('Notification link must be at most 500 characters.')
+    if recipient is not None and not getattr(recipient, 'pk', None):
+        raise ValueError('Notification recipient must be a saved user.')
 
     return Notification.objects.create(
         event_type=clean_type,
@@ -43,36 +49,78 @@ def create_notification(
         content=clean_content,
         actor=actor if getattr(actor, 'pk', None) else None,
         actor_name=resolve_user_display_name(actor),
+        recipient=recipient,
         link=clean_link,
         extra_data=extra_data or {},
     )
 
 
+def visible_notifications_for(user):
+    """Notifications visible to a user: broadcast plus directed to the user."""
+    return Notification.objects.filter(
+        Q(recipient__isnull=True) | Q(recipient=user),
+    )
+
+
+def _annotate_is_read(queryset, user):
+    read_exists = NotificationReadStatus.objects.filter(
+        notification_id=OuterRef('pk'),
+        user=user,
+    )
+    return queryset.annotate(is_read=Exists(read_exists))
+
+
 def list_notifications(
     *,
+    user,
     limit: int = 20,
     event_type: str | None = None,
     status: str | None = None,
 ):
-    queryset = Notification.objects.order_by('-created_at', '-id')
+    queryset = _annotate_is_read(
+        visible_notifications_for(user),
+        user,
+    ).select_related('actor', 'recipient').order_by('-created_at', '-id')
     if event_type:
         queryset = queryset.filter(event_type=event_type)
-    if status:
-        queryset = queryset.filter(status=status)
-    return queryset[:limit]
+    if status == Notification.STATUS_UNREAD:
+        queryset = queryset.filter(is_read=False)
+    elif status == Notification.STATUS_READ:
+        queryset = queryset.filter(is_read=True)
+    return list(queryset[:limit])
 
 
-def mark_notification_read(notification_id: int) -> Notification | None:
-    notification = Notification.objects.filter(pk=notification_id).first()
+def mark_notification_read(notification_id: int, *, user) -> Notification | None:
+    notification = (
+        visible_notifications_for(user)
+        .select_related('actor', 'recipient')
+        .filter(pk=notification_id)
+        .first()
+    )
     if notification is None:
         return None
-    if notification.status != Notification.STATUS_READ:
-        notification.status = Notification.STATUS_READ
-        notification.save(update_fields=['status'])
+    NotificationReadStatus.objects.get_or_create(
+        notification=notification,
+        user=user,
+    )
+    notification.is_read = True
     return notification
 
 
-def mark_all_notifications_read() -> int:
-    return Notification.objects.filter(
-        status=Notification.STATUS_UNREAD,
-    ).update(status=Notification.STATUS_READ)
+def mark_all_notifications_read(*, user) -> int:
+    unread_ids = list(
+        visible_notifications_for(user)
+        .exclude(read_statuses__user=user)
+        .values_list('id', flat=True),
+    )
+    if not unread_ids:
+        return 0
+    with transaction.atomic():
+        NotificationReadStatus.objects.bulk_create(
+            [
+                NotificationReadStatus(notification_id=item_id, user=user)
+                for item_id in unread_ids
+            ],
+            ignore_conflicts=True,
+        )
+    return len(unread_ids)
