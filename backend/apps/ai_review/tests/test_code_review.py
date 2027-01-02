@@ -408,15 +408,28 @@ class CodeReviewCommentWriteBackTests(SimpleTestCase):
             ],
         )
 
-    def _mock_gitlab_client(self, merge_requests=None, notes=None):
+    def _mock_gitlab_client(
+        self,
+        merge_requests=None,
+        notes=None,
+        discussions=None,
+        mr_sha='a' * 40,
+        diff_refs=None,
+    ):
         client = mock.MagicMock()
         client.__enter__.return_value = client
         client.list_merge_requests.return_value = (
             merge_requests
             if merge_requests is not None
-            else [{'iid': 7, 'sha': 'a' * 40, 'state': 'opened'}]
+            else [{'iid': 7, 'sha': mr_sha, 'state': 'opened'}]
         )
+        client.get_merge_request.return_value = {
+            'sha': mr_sha,
+            'state': 'opened',
+            'diff_refs': diff_refs,
+        }
         client.list_merge_request_notes.return_value = notes or []
+        client.list_merge_request_discussions.return_value = discussions or []
         client.create_merge_request_note.side_effect = lambda **kwargs: {
             'id': 9000 + client.create_merge_request_note.call_count,
         }
@@ -445,7 +458,7 @@ class CodeReviewCommentWriteBackTests(SimpleTestCase):
         self.assertIn('if user is None', finding_body)
         self.assertIn('<!-- homeops-ai-review:finding:', finding_body)
 
-    def test_repeat_call_updates_summary_and_skips_existing_findings(self):
+    def test_repeat_call_updates_summary_and_replaces_previous_findings(self):
         from apps.ai_review.services.review_comments import _finding_fingerprint
 
         first_body = (
@@ -453,23 +466,57 @@ class CodeReviewCommentWriteBackTests(SimpleTestCase):
             + _finding_fingerprint(self.run.findings[0])
             + ' -->\nbody'
         )
-        client = self._mock_gitlab_client(
-            notes=[
-                {'id': 1001, 'body': '<!-- homeops-ai-review:summary -->\nold', 'system': False},
-                {'id': 2001, 'body': first_body, 'system': False},
-                {'id': 2002, 'body': 'system note', 'system': True},
-            ]
-        )
+        notes = [
+            {'id': 1001, 'body': '<!-- homeops-ai-review:summary -->\nold', 'system': False},
+            {'id': 2001, 'body': first_body, 'system': False},
+            {'id': 2002, 'body': 'system note', 'system': True},
+            {'id': 2003, 'body': '人工评论：这里不能删', 'system': False},
+        ]
+        discussions = [
+            {
+                'id': 'disc-1',
+                'notes': [
+                    {'id': 3001, 'body': first_body, 'system': False},
+                    {'id': 3002, 'body': '人工回复保留', 'system': False},
+                ],
+            },
+            {
+                'id': 'disc-2',
+                'notes': [{'id': 3003, 'body': '人工行内讨论', 'system': False}],
+            },
+        ]
+        client = self._mock_gitlab_client(notes=notes, discussions=discussions)
         with mock.patch('apps.ai_review.services.review_comments._build_gitlab_client', return_value=client):
             result = write_back_review_comments(self.run)
 
         self.assertEqual(result['status'], 'success')
-        self.assertEqual(result['posted_findings'], 1)
-        self.assertEqual(result['skipped_findings'], 1)
+        self.assertEqual(result['posted_findings'], 2)
+        self.assertEqual(result['deleted_findings'], 2)
+        self.assertEqual(result['skipped_findings'], 0)
+
+        # 总结原地更新且带上本次评审提交短 SHA
         client.update_merge_request_note.assert_called_once()
         self.assertEqual(client.update_merge_request_note.call_args.kwargs['note_id'], 1001)
-        client.create_merge_request_note.assert_called_once()
-        self.assertIn('app/api.py', client.create_merge_request_note.call_args.kwargs['body'])
+        self.assertIn('aaaaaaaaaaaa', client.update_merge_request_note.call_args.kwargs['body'])
+
+        # 旧普通问题评论删除，人工评论与系统评论不动
+        deleted_note_ids = [
+            call.kwargs['note_id']
+            for call in client.delete_merge_request_note.call_args_list
+        ]
+        self.assertEqual(deleted_note_ids, [2001])
+
+        # 旧行内问题评论删除，讨论里的人工回复与其他讨论不动
+        discussion_deletes = [
+            (call.kwargs['discussion_id'], call.kwargs['note_id'])
+            for call in client.delete_merge_request_discussion_note.call_args_list
+        ]
+        self.assertEqual(discussion_deletes, [('disc-1', 3001)])
+
+        # 本轮最新问题重新写入
+        self.assertEqual(client.create_merge_request_note.call_count, 2)
+        self.assertIn('app/service.py', client.create_merge_request_note.call_args_list[0].kwargs['body'])
+        self.assertIn('app/api.py', client.create_merge_request_note.call_args_list[1].kwargs['body'])
 
     def test_skips_when_run_not_succeeded(self):
         self.run.status = CodeReviewRun.Status.RUNNING
@@ -489,14 +536,41 @@ class CodeReviewCommentWriteBackTests(SimpleTestCase):
             self.assertEqual(result['status'], 'failed')
             client.create_merge_request_note.assert_not_called()
 
-    def test_branch_advanced_still_writes_to_single_open_mr(self):
+    def test_branch_advanced_skips_stale_run_write_back(self):
         client = self._mock_gitlab_client(
-            merge_requests=[{'iid': 9, 'sha': 'b' * 40, 'state': 'opened'}]
+            merge_requests=[{'iid': 9, 'sha': 'b' * 40, 'state': 'opened'}],
+            mr_sha='b' * 40,
         )
         with mock.patch('apps.ai_review.services.review_comments._build_gitlab_client', return_value=client):
             result = write_back_review_comments(self.run)
         self.assertEqual(result['status'], 'success')
+        self.assertTrue(result['skipped'])
         self.assertEqual(result['mr_iid'], 9)
+        client.update_merge_request_note.assert_not_called()
+        client.create_merge_request_note.assert_not_called()
+        client.create_merge_request_discussion.assert_not_called()
+        client.delete_merge_request_note.assert_not_called()
+        client.delete_merge_request_discussion_note.assert_not_called()
+
+    def test_inline_discussion_written_when_position_available(self):
+        diff_refs = {
+            'base_sha': 'b' * 40,
+            'start_sha': 'b' * 40,
+            'head_sha': 'a' * 40,
+        }
+        client = self._mock_gitlab_client(diff_refs=diff_refs)
+        with mock.patch('apps.ai_review.services.review_comments._build_gitlab_client', return_value=client):
+            result = write_back_review_comments(self.run)
+
+        self.assertEqual(result['status'], 'success')
+        self.assertEqual(result['inline_findings'], 2)
+        self.assertEqual(result['fallback_findings'], 0)
+        self.assertEqual(client.create_merge_request_discussion.call_count, 2)
+        position = client.create_merge_request_discussion.call_args.kwargs['position']
+        self.assertEqual(position['head_sha'], 'a' * 40)
+        self.assertEqual(position['new_line'], 5)
+        # 行内 Discussion 成功时只需 1 条总结普通 Note
+        self.assertEqual(client.create_merge_request_note.call_count, 1)
 
     def test_gitlab_error_returns_failed_without_raising_or_leaking_message(self):
         client = self._mock_gitlab_client()

@@ -97,6 +97,7 @@
         class="flex items-center justify-between border-t border-border px-4 py-3"
       >
         <VbenButton
+          v-if="showClear"
           :disabled="notifications.length <= 0"
           size="sm"
           variant="ghost"
@@ -134,10 +135,13 @@ withDefaults(
     dot?: boolean;
     /** 消息列表 */
     notifications?: NotificationItem[];
+    /** 是否显示底部清空按钮 */
+    showClear?: boolean;
   }>(),
   {
     dot: false,
     notifications: () => [],
+    showClear: true,
   },
 );
 

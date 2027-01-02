@@ -1,6 +1,33 @@
 {
   "home": {
-    "title": "Home"
+    "title": "Home",
+    "greetingMorning": "Good morning",
+    "greetingAfternoon": "Good afternoon",
+    "greetingEvening": "Good evening",
+    "greetingTitle": "{greeting}, {name}",
+    "defaultGreetingName": "Developer",
+    "welcomeDescription": "Welcome back. Here are quick links to your common engineering services.",
+    "todayLabel": "Today",
+    "serviceSectionTitle": "Common Engineering Services",
+    "serviceSectionDescription": "Click a card to open the platform in a new tab",
+    "openService": "Open {name}",
+    "notificationTitle": "Notifications",
+    "notificationDescription": "Latest updates from knowledge bases and shared memories",
+    "notificationEmpty": "No notifications yet",
+    "notificationUnread": "Unread",
+    "notificationRead": "Read",
+    "notificationDirectedTo": "Only for {name}",
+    "timeJustNow": "Just now",
+    "timeMinutesAgo": "{count}m ago",
+    "timeHoursAgo": "{count}h ago",
+    "services": {
+      "gitlabDescription": "Code repositories · CI/CD",
+      "gitlabCategory": "Source Control",
+      "harborDescription": "Docker image registry",
+      "harborCategory": "Artifact Registry",
+      "headlampDescription": "Kubernetes cluster dashboard",
+      "headlampCategory": "Cluster Management"
+    }
   },
   "auth": {
     "login": "Login",
@@ -13,7 +40,40 @@
   "dashboard": {
     "title": "Dashboard",
     "analytics": "Analytics",
-    "workspace": "Workspace"
+    "analyticsPage": {
+      "refresh": "Refresh",
+      "lastDays": "Last {days} days",
+      "skillTotal": "Total Skills",
+      "skillCustomBuiltin": "Custom {custom} · Built-in {builtin}",
+      "mcpDomains": "MCP Services",
+      "mcpToolsCount": "{count} tool methods",
+      "reviewTotal": "Total Code Reviews",
+      "reviewLast7d": "{count} added in last 7 days",
+      "reviewSuccessRate": "Review Success Rate",
+      "reviewSucceededFailed": "{succeeded} succeeded · {failed} failed",
+      "trendTitle": "Code Review Trend",
+      "trendTotal": "Total",
+      "statusDistributionTitle": "Review Status Distribution",
+      "skillCompositionTitle": "Skill Composition",
+      "skillCustom": "Custom Skills",
+      "skillBuiltin": "Built-in Skills",
+      "mcpToolsDistributionTitle": "Tools per MCP Service",
+      "knowledgeTotal": "Knowledge Bases",
+      "knowledgeSummary": "{documents} docs · {chunks} chunks",
+      "memoryTotal": "Shared Memories",
+      "memorySummary": "{chunks} chunks · {updated} updated in 7d",
+      "knowledgeStatusTitle": "Knowledge Document Status",
+      "memoryPlatformTitle": "Memories by Source Platform",
+      "platformDefault": "General",
+      "docReady": "Completed",
+      "docUploaded": "Uploaded",
+      "docProcessing": "Processing",
+      "docFailed": "Failed",
+      "docDeleting": "Deleting",
+      "loadFailed": "Failed to load data. Please try again.",
+      "retry": "Retry",
+      "empty": "No data yet"
+    }
   },
   "aiAssistant": "AI Assistant",
   "aiAssistantBackToBottom": "Back to bottom",
@@ -48,6 +108,13 @@
     "findings": "Findings",
     "noFindings": "No findings",
     "findingSuggestion": "Suggestion",
+    "severity": {
+      "critical": "Critical",
+      "high": "High",
+      "medium": "Medium",
+      "low": "Low",
+      "info": "Info"
+    },
     "skillsColumn": "Review Skills",
     "reviewConfig": {
       "title": "Review Configuration",

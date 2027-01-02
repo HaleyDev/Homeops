@@ -32,11 +32,40 @@ def write_back_review_comments(run: CodeReviewRun) -> dict[str, Any]:
                     'reason': 'Open merge request not found or ambiguous.',
                 }
 
+            merge_request = gitlab_client.get_merge_request(
+                project_id=run.project_id,
+                mr_iid=mr_iid,
+            )
+            current_sha = merge_request.get('sha')
+            if (
+                isinstance(current_sha, str)
+                and current_sha
+                and current_sha.lower() != run.sha.lower()
+            ):
+                logger.info(
+                    'Stale review write-back skipped: run_id=%s run_sha=%s mr_head_sha=%s',
+                    run.id,
+                    run.sha[:12],
+                    current_sha[:12],
+                )
+                # 返回 success + skipped=True，避免已过期流水线的 CI comment Job 报错
+                return {
+                    'status': 'success',
+                    'skipped': True,
+                    'reason': 'Merge request head has advanced.',
+                    'mr_iid': mr_iid,
+                    'posted_findings': 0,
+                    'inline_findings': 0,
+                    'fallback_findings': 0,
+                    'skipped_findings': 0,
+                    'deleted_findings': 0,
+                }
+
             existing_notes = gitlab_client.list_merge_request_notes(
                 project_id=run.project_id,
                 mr_iid=mr_iid,
             )
-            summary_note_id, existing_fingerprints = _collect_managed_notes(existing_notes)
+            summary_note_id = _collect_summary_note_id(existing_notes)
 
             # 总结评论：已有则原地更新，否则新建一条
             summary_body = _format_summary_comment(run)
@@ -54,24 +83,28 @@ def write_back_review_comments(run: CodeReviewRun) -> dict[str, Any]:
                     body=summary_body,
                 )
 
-            merge_request = gitlab_client.get_merge_request(
+            # 清理上一轮本系统写的问题评论（不碰人工评论），保证 MR 只展示最新一轮结果
+            deleted_findings = _delete_previous_finding_comments(
+                gitlab_client,
                 project_id=run.project_id,
                 mr_iid=mr_iid,
             )
+
             diff_refs = merge_request.get('diff_refs')
 
             # 问题评论：优先按行号挂到行内 Discussion；行号不在 diff 等情况降级为普通 Note。
-            # 全程按内容指纹去重，CI 重试 Stage 不会刷屏。
+            # 只对同一轮内部重复指纹去重，新一轮总是覆盖旧一轮的问题评论。
             posted_findings = 0
             inline_findings = 0
             fallback_findings = 0
             skipped_findings = 0
+            seen_fingerprints: set[str] = set()
             findings = run.findings if isinstance(run.findings, list) else []
             for index, finding in enumerate(findings, start=1):
                 if not isinstance(finding, dict):
                     finding = {'message': str(finding)}
                 fingerprint = _finding_fingerprint(finding)
-                if fingerprint in existing_fingerprints:
+                if fingerprint in seen_fingerprints:
                     skipped_findings += 1
                     continue
 
@@ -85,7 +118,7 @@ def write_back_review_comments(run: CodeReviewRun) -> dict[str, Any]:
                             position=position,
                         )
                         inline_findings += 1
-                        existing_fingerprints.add(fingerprint)
+                        seen_fingerprints.add(fingerprint)
                         posted_findings += 1
                         continue
                     except GitLabError:
@@ -101,16 +134,17 @@ def write_back_review_comments(run: CodeReviewRun) -> dict[str, Any]:
                     body=_format_finding_comment(index, finding, fingerprint),
                 )
                 fallback_findings += 1
-                existing_fingerprints.add(fingerprint)
+                seen_fingerprints.add(fingerprint)
                 posted_findings += 1
 
         logger.info(
-            'AI review comments written back: run_id=%s mr_iid=%s inline=%s fallback=%s skipped=%s',
+            'AI review comments written back: run_id=%s mr_iid=%s inline=%s fallback=%s skipped=%s deleted=%s',
             run.id,
             mr_iid,
             inline_findings,
             fallback_findings,
             skipped_findings,
+            deleted_findings,
         )
         return {
             'status': 'success',
@@ -119,6 +153,7 @@ def write_back_review_comments(run: CodeReviewRun) -> dict[str, Any]:
             'inline_findings': inline_findings,
             'fallback_findings': fallback_findings,
             'skipped_findings': skipped_findings,
+            'deleted_findings': deleted_findings,
         }
     except Exception as exc:
         logger.warning(
@@ -169,32 +204,107 @@ def _find_target_merge_request_iid(
     return None
 
 
-def _collect_managed_notes(notes: list[dict]) -> tuple[int | None, set[str]]:
-    """从 MR 已有评论中解析本系统写的总结评论 ID 与已发问题指纹集合。"""
-    summary_note_id = None
-    fingerprints: set[str] = set()
+def _collect_summary_note_id(notes: list[dict]) -> int | None:
+    """从 MR 已有评论中定位本系统写的总结评论 ID。"""
     for note in notes:
         if not isinstance(note, dict) or note.get('system'):
             continue
         body = note.get('body')
-        if not isinstance(body, str):
-            continue
         note_id = note.get('id')
         if (
-            SUMMARY_MARKER in body
-            and summary_note_id is None
+            isinstance(body, str)
+            and SUMMARY_MARKER in body
             and isinstance(note_id, int)
             and not isinstance(note_id, bool)
             and note_id > 0
         ):
-            summary_note_id = note_id
-        for line in body.splitlines():
-            stripped = line.strip()
-            if stripped.startswith(FINDING_MARKER_PREFIX) and stripped.endswith('-->'):
-                fingerprint = stripped[len(FINDING_MARKER_PREFIX):-3].strip()
-                if fingerprint:
-                    fingerprints.add(fingerprint)
-    return summary_note_id, fingerprints
+            return note_id
+    return None
+
+
+def _is_finding_note_body(body: Any) -> bool:
+    if not isinstance(body, str):
+        return False
+    for line in body.splitlines():
+        stripped = line.strip()
+        if stripped.startswith(FINDING_MARKER_PREFIX) and stripped.endswith('-->'):
+            return True
+    return False
+
+
+def _valid_note_id(note: Any) -> int | None:
+    if not isinstance(note, dict) or note.get('system'):
+        return None
+    note_id = note.get('id')
+    if isinstance(note_id, int) and not isinstance(note_id, bool) and note_id > 0:
+        return note_id
+    return None
+
+
+def _delete_previous_finding_comments(
+    gitlab_client: GitLabClient,
+    *,
+    project_id: int,
+    mr_iid: int,
+) -> int:
+    """删除本系统上一轮发的行内讨论评论与普通问题评论，返回成功删除条数。"""
+    deleted_note_ids: set[int] = set()
+    deleted_count = 0
+
+    for discussion in gitlab_client.list_merge_request_discussions(
+        project_id=project_id,
+        mr_iid=mr_iid,
+    ):
+        if not isinstance(discussion, dict):
+            continue
+        discussion_id = discussion.get('id')
+        if not isinstance(discussion_id, str) or not discussion_id:
+            continue
+        for note in discussion.get('notes') or []:
+            note_id = _valid_note_id(note)
+            if note_id is None or note_id in deleted_note_ids:
+                continue
+            if not _is_finding_note_body(note.get('body')):
+                continue
+            try:
+                gitlab_client.delete_merge_request_discussion_note(
+                    project_id=project_id,
+                    mr_iid=mr_iid,
+                    discussion_id=discussion_id,
+                    note_id=note_id,
+                )
+                deleted_note_ids.add(note_id)
+                deleted_count += 1
+            except GitLabError as exc:
+                logger.warning(
+                    'Delete previous discussion note failed: note_id=%s error=%s',
+                    note_id,
+                    type(exc).__name__,
+                )
+
+    for note in gitlab_client.list_merge_request_notes(
+        project_id=project_id,
+        mr_iid=mr_iid,
+    ):
+        note_id = _valid_note_id(note)
+        if note_id is None or note_id in deleted_note_ids:
+            continue
+        if not _is_finding_note_body(note.get('body')):
+            continue
+        try:
+            gitlab_client.delete_merge_request_note(
+                project_id=project_id,
+                mr_iid=mr_iid,
+                note_id=note_id,
+            )
+            deleted_count += 1
+        except GitLabError as exc:
+            logger.warning(
+                'Delete previous finding note failed: note_id=%s error=%s',
+                note_id,
+                type(exc).__name__,
+            )
+    return deleted_count
 
 
 def _finding_fingerprint(finding: dict) -> str:
@@ -223,6 +333,8 @@ def _format_summary_comment(run: CodeReviewRun) -> str:
     parts = [
         SUMMARY_MARKER,
         '## AI Code Review',
+        '',
+        f'评审提交：`{run.sha[:12]}`',
         '',
         summary,
         '',

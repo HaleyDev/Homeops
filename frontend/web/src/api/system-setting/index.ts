@@ -120,3 +120,141 @@ export function selectLLMModelApi(
 export function clearLLMSelectionApi(category: LLMSelectionCategory) {
   return requestClient.delete(`/system-setting/llm/selections/${category}/`);
 }
+
+export interface SkillOverviewStats {
+  builtin_count: number;
+  custom_count: number;
+  published_custom_count: number;
+  total_count: number;
+}
+
+export interface MCPOverviewDomain {
+  display_name: string;
+  domain_key: string;
+  tool_count: number;
+}
+
+export interface MCPOverviewStats {
+  domain_count: number;
+  domains: MCPOverviewDomain[];
+  tool_count: number;
+}
+
+export type ReviewTrendDays = 7 | 14 | 30;
+
+export interface CodeReviewTrendItem {
+  date: string;
+  failed: number;
+  succeeded: number;
+  total: number;
+}
+
+export interface CodeReviewOverviewStats {
+  days: number;
+  last_7d_count: number;
+  status_counts: {
+    CANCELLED: number;
+    FAILED: number;
+    PENDING: number;
+    RUNNING: number;
+    SUCCEEDED: number;
+  };
+  success_rate: number;
+  total_count: number;
+  trend: CodeReviewTrendItem[];
+}
+
+export function getSkillOverviewApi() {
+  return requestClient.get<SkillOverviewStats>(
+    '/system-setting/overview/skills/',
+  );
+}
+
+export function getMCPOverviewApi() {
+  return requestClient.get<MCPOverviewStats>(
+    '/system-setting/overview/mcp/',
+  );
+}
+
+export function getCodeReviewOverviewApi(days: ReviewTrendDays = 14) {
+  return requestClient.get<CodeReviewOverviewStats>(
+    '/system-setting/overview/code-review/',
+    { params: { days } },
+  );
+}
+
+export interface KnowledgeOverviewStats {
+  chunk_count: number;
+  document_count: number;
+  knowledge_base_count: number;
+  status_counts: {
+    deleting: number;
+    failed: number;
+    processing: number;
+    ready: number;
+    uploaded: number;
+  };
+}
+
+export interface MemoryPlatformCount {
+  count: number;
+  platform: string;
+}
+
+export interface MemoryOverviewStats {
+  chunk_count: number;
+  document_count: number;
+  last_7d_updated_count: number;
+  platform_counts: MemoryPlatformCount[];
+}
+
+export function getKnowledgeOverviewApi() {
+  return requestClient.get<KnowledgeOverviewStats>(
+    '/system-setting/overview/knowledge/',
+  );
+}
+
+export function getMemoryOverviewApi() {
+  return requestClient.get<MemoryOverviewStats>(
+    '/system-setting/overview/memory/',
+  );
+}
+
+export type NotificationStatus = 'read' | 'unread';
+
+export interface SystemNotification {
+  actor: null | number;
+  actor_name: string;
+  content: string;
+  created_at: string;
+  event_type: string;
+  extra_data: Record<string, unknown>;
+  id: number;
+  link: string;
+  recipient_id: null | number;
+  recipient_name: string;
+  status: NotificationStatus;
+  title: string;
+}
+
+export function getSystemNotificationsApi(
+  limit = 20,
+  status?: NotificationStatus,
+) {
+  return requestClient.get<{ items: SystemNotification[] }>(
+    '/system-setting/notifications/',
+    { params: status ? { limit, status } : { limit } },
+  );
+}
+
+export function markNotificationReadApi(id: number) {
+  return requestClient.post<{ item: SystemNotification }>(
+    `/system-setting/notifications/${id}/read/`,
+  );
+}
+
+export function markAllNotificationsReadApi() {
+  return requestClient.post<{ updated: number }>(
+    '/system-setting/notifications/read-all/',
+  );
+}

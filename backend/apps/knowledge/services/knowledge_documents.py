@@ -17,6 +17,44 @@ from .exceptions import Conflict
 logger = logging.getLogger(__name__)
 
 
+def _record_knowledge_upload_notification(
+    document_id,
+    original_name,
+    knowledge_base_id,
+    knowledge_base_name,
+    actor,
+):
+    try:
+        from apps.system_setting.services import (
+            EVENT_TYPE_KNOWLEDGE_DOCUMENT_UPLOADED,
+            create_notification,
+            resolve_user_display_name,
+        )
+
+        actor_name = resolve_user_display_name(actor) or '系统'
+        create_notification(
+            event_type=EVENT_TYPE_KNOWLEDGE_DOCUMENT_UPLOADED,
+            title='知识库录入',
+            content=(
+                f'{actor_name} 向知识库「{knowledge_base_name}」'
+                f'上传了文档「{original_name}」'
+            ),
+            actor=actor,
+            link='/system-setting/knowledge-base',
+            extra_data={
+                'document_id': document_id,
+                'knowledge_base_id': knowledge_base_id,
+            },
+        )
+    except Exception as exc:
+        logger.warning(
+            'Knowledge notification write failed: document_id=%s error=%s',
+            document_id,
+            exc,
+            exc_info=True,
+        )
+
+
 class FileTooLarge(APIException):
     status_code = 413
     default_detail = "文件大小不能超过 20 MiB。"
@@ -83,13 +121,20 @@ def upload_document(knowledge_base_id, uploaded_files, user, storage=None):
                     created_by=user,
                 )
 
-                def dispatch_after_commit():
+                def after_commit():
                     from apps.knowledge.tasks import dispatch_vectorization
 
                     dispatch_vectorization(document.id, document.ingestion_version)
                     document.refresh_from_db()
+                    _record_knowledge_upload_notification(
+                        document.id,
+                        document.original_name,
+                        knowledge_base.id,
+                        knowledge_base.name,
+                        user,
+                    )
 
-                transaction.on_commit(dispatch_after_commit)
+                transaction.on_commit(after_commit)
         except KnowledgeBase.DoesNotExist as exc:
             raise NotFound("知识库不存在。") from exc
         except IntegrityError as exc:

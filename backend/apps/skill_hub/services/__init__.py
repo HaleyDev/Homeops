@@ -17,6 +17,7 @@ from .lifecycle import (
     delete_skill,
     delete_version,
 )
+from .stats import get_skill_stats_summary
 
 __all__ = [
     'PayloadTooLargeError',
@@ -34,5 +35,6 @@ __all__ = [
     'SkillExportError',
     'export_skill_files',
     'get_skill_by_name',
+    'get_skill_stats_summary',
 ]
 

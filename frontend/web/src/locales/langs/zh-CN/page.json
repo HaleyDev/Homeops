@@ -1,6 +1,33 @@
 {
   "home": {
-    "title": "首页"
+    "title": "首页",
+    "greetingMorning": "早上好",
+    "greetingAfternoon": "下午好",
+    "greetingEvening": "晚上好",
+    "greetingTitle": "{greeting}，{name}",
+    "defaultGreetingName": "开发者",
+    "welcomeDescription": "欢迎回来，这里汇总了常用的研发基础设施与服务入口",
+    "todayLabel": "今天是",
+    "serviceSectionTitle": "常用研发服务",
+    "serviceSectionDescription": "点击卡片在新标签页打开对应平台",
+    "openService": "打开 {name}",
+    "notificationTitle": "消息通知",
+    "notificationDescription": "知识库与共享记忆的最新录入动态",
+    "notificationEmpty": "暂无通知",
+    "notificationUnread": "未读",
+    "notificationRead": "已读",
+    "notificationDirectedTo": "仅发给 {name}",
+    "timeJustNow": "刚刚",
+    "timeMinutesAgo": "{count} 分钟前",
+    "timeHoursAgo": "{count} 小时前",
+    "services": {
+      "gitlabDescription": "代码仓库 · CI/CD",
+      "gitlabCategory": "代码托管",
+      "harborDescription": "Docker 镜像仓库",
+      "harborCategory": "制品仓库",
+      "headlampDescription": "Kubernetes 集群面板",
+      "headlampCategory": "集群管理"
+    }
   },
   "auth": {
     "login": "登录",
@@ -13,7 +40,40 @@
   "dashboard": {
     "title": "概览",
     "analytics": "分析页",
-    "workspace": "工作台"
+    "analyticsPage": {
+      "refresh": "刷新",
+      "lastDays": "近 {days} 天",
+      "skillTotal": "Skill 总数",
+      "skillCustomBuiltin": "自定义 {custom} · 内置 {builtin}",
+      "mcpDomains": "MCP 服务",
+      "mcpToolsCount": "工具方法 {count} 个",
+      "reviewTotal": "Code Review 累计",
+      "reviewLast7d": "近 7 天新增 {count}",
+      "reviewSuccessRate": "评审成功率",
+      "reviewSucceededFailed": "成功 {succeeded} · 失败 {failed}",
+      "trendTitle": "Code Review 趋势",
+      "trendTotal": "总数",
+      "statusDistributionTitle": "评审状态分布",
+      "skillCompositionTitle": "Skill 构成",
+      "skillCustom": "自定义 Skill",
+      "skillBuiltin": "内置 Skill",
+      "mcpToolsDistributionTitle": "各 MCP 服务工具数",
+      "knowledgeTotal": "知识库",
+      "knowledgeSummary": "文档 {documents} · 分块 {chunks}",
+      "memoryTotal": "共享记忆",
+      "memorySummary": "分块 {chunks} · 近 7 天更新 {updated}",
+      "knowledgeStatusTitle": "知识文档状态分布",
+      "memoryPlatformTitle": "记忆来源分布",
+      "platformDefault": "通用",
+      "docReady": "处理完成",
+      "docUploaded": "已上传",
+      "docProcessing": "处理中",
+      "docFailed": "处理失败",
+      "docDeleting": "删除中",
+      "loadFailed": "数据加载失败，请重试",
+      "retry": "重试",
+      "empty": "暂无数据"
+    }
   },
   "aiAssistant": "AI 助手",
   "aiAssistantBackToBottom": "回到底部",
@@ -48,6 +108,13 @@
     "findings": "问题明细",
     "noFindings": "未发现问题",
     "findingSuggestion": "建议",
+    "severity": {
+      "critical": "严重",
+      "high": "高危",
+      "medium": "中危",
+      "low": "低危",
+      "info": "提示"
+    },
     "skillsColumn": "评审 Skills",
     "reviewConfig": {
       "title": "评审配置",

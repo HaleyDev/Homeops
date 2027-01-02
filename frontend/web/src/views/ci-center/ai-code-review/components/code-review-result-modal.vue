@@ -50,9 +50,27 @@
         </section>
 
         <section>
-          <h3 class="mb-2 text-sm font-semibold">
-            {{ $t('page.aiCodeReviewPage.findings') }}
-          </h3>
+          <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-semibold">
+              {{ $t('page.aiCodeReviewPage.findings') }}
+            </h3>
+            <div
+              v-if="severitySummary.length > 0"
+              class="flex flex-wrap gap-1.5"
+              data-testid="finding-severity-summary"
+            >
+              <NTag
+                v-for="item in severitySummary"
+                :key="item.key"
+                size="small"
+                :type="item.type"
+                :bordered="false"
+                :data-severity="item.key"
+              >
+                {{ item.label }} {{ item.count }}
+              </NTag>
+            </div>
+          </div>
           <NEmpty
             v-if="result.findings.length === 0"
             size="small"
@@ -61,9 +79,15 @@
           />
           <div v-else class="space-y-3">
             <article
-              v-for="(finding, index) in result.findings"
+              v-for="(finding, index) in sortedFindings"
               :key="index"
-              class="border-border rounded-lg border p-4"
+              class="rounded-lg border p-4"
+              :class="
+                isHighSeverity(finding.severity)
+                  ? 'border-l-4 border-red-500/60 border-l-red-500 bg-red-500/5'
+                  : 'border-border'
+              "
+              :data-severity="normalizeSeverity(finding.severity) || 'unknown'"
             >
               <div class="flex flex-wrap items-start justify-between gap-2">
                 <div class="min-w-0">
@@ -77,8 +101,13 @@
                     {{ formatLineRange(finding) }}
                   </div>
                 </div>
-                <NTag v-if="finding.severity" size="small" :bordered="false">
-                  {{ finding.severity }}
+                <NTag
+                  v-if="finding.severity"
+                  size="small"
+                  :type="severityTagType(finding.severity)"
+                  :bordered="false"
+                >
+                  {{ severityLabel(finding) }}
                 </NTag>
               </div>
               <p class="mt-3 whitespace-pre-wrap break-words text-sm leading-6">
@@ -101,6 +130,8 @@
 </template>
 
 <script setup lang="ts">
+import type { TagProps } from 'naive-ui';
+
 import type { CodeReviewFinding, CodeReviewRunResult } from '#/api/ai-review';
 
 import { computed } from 'vue';
@@ -128,6 +159,79 @@ const visible = computed({
 const title = computed(() =>
   $t('page.aiCodeReviewPage.resultTitle', { id: props.runId ?? '—' }),
 );
+
+const SEVERITY_KEYS = ['critical', 'high', 'medium', 'low', 'info'] as const;
+const SEVERITY_RANK: Record<string, number> = {
+  critical: 0,
+  high: 1,
+  medium: 2,
+  low: 3,
+  info: 4,
+};
+
+function normalizeSeverity(severity?: null | string): string {
+  return (severity ?? '').trim().toLowerCase();
+}
+
+function isHighSeverity(severity?: null | string): boolean {
+  const normalized = normalizeSeverity(severity);
+  return normalized === 'critical' || normalized === 'high';
+}
+
+function severityRank(severity?: null | string): number {
+  return SEVERITY_RANK[normalizeSeverity(severity)] ?? 5;
+}
+
+function severityTagType(severity?: null | string): TagProps['type'] {
+  switch (normalizeSeverity(severity)) {
+    case 'critical':
+    case 'high': {
+      return 'error';
+    }
+    case 'info':
+    case 'low': {
+      return 'info';
+    }
+    case 'medium': {
+      return 'warning';
+    }
+    default: {
+      return 'default';
+    }
+  }
+}
+
+function severityLabel(finding: CodeReviewFinding): string {
+  const key = normalizeSeverity(finding.severity);
+  if (Object.hasOwn(SEVERITY_RANK, key)) {
+    return $t(`page.aiCodeReviewPage.severity.${key}`);
+  }
+  return finding.severity ?? '';
+}
+
+const sortedFindings = computed<CodeReviewFinding[]>(() => {
+  const findings = props.result?.findings ?? [];
+  return findings
+    .map((finding, index) => ({ finding, index }))
+    .sort(
+      (a, b) =>
+        severityRank(a.finding.severity) - severityRank(b.finding.severity) ||
+        a.index - b.index,
+    )
+    .map((entry) => entry.finding);
+});
+
+const severitySummary = computed(() => {
+  const findings = props.result?.findings ?? [];
+  return SEVERITY_KEYS.map((key) => ({
+    key,
+    label: $t(`page.aiCodeReviewPage.severity.${key}`),
+    type: severityTagType(key),
+    count: findings.filter(
+      (item) => normalizeSeverity(item.severity) === key,
+    ).length,
+  })).filter((item) => item.count > 0);
+});
 
 function formatLineRange(finding: CodeReviewFinding) {
   if (finding.line_start === null || finding.line_start === undefined)
