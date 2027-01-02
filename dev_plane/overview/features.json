@@ -27,11 +27,25 @@
           "status": "done",
           "priority": "P0",
           "subFeatures": [
-            { "name": "OIDC 授权码回调交换 Token", "status": "done" },
-            { "name": "用户信息同步与本地账户映射", "status": "done" },
-            { "name": "会话签发与前端登录态维护", "status": "done" }
+            {
+              "name": "OIDC 授权码回调交换 Token",
+              "status": "done"
+            },
+            {
+              "name": "用户信息同步与本地账户映射",
+              "status": "done"
+            },
+            {
+              "name": "会话签发与前端登录态维护",
+              "status": "done"
+            }
           ],
-          "plan": { "milestone": "M1 基础底座", "start": "2026-09-01", "end": "2026-09-20", "owner": "backend" }
+          "plan": {
+            "milestone": "M1 基础底座",
+            "start": "2026-09-01",
+            "end": "2026-09-20",
+            "owner": "backend"
+          }
         },
         {
           "id": "accounts-rbac",
@@ -39,11 +53,25 @@
           "status": "in_progress",
           "priority": "P1",
           "subFeatures": [
-            { "name": "管理员/普通用户角色划分", "status": "done" },
-            { "name": "敏感配置接口权限校验", "status": "done" },
-            { "name": "细粒度功能权限点设计", "status": "todo" }
+            {
+              "name": "管理员/普通用户角色划分",
+              "status": "done"
+            },
+            {
+              "name": "敏感配置接口权限校验",
+              "status": "done"
+            },
+            {
+              "name": "细粒度功能权限点设计",
+              "status": "todo"
+            }
           ],
-          "plan": { "milestone": "M4 平台增强", "start": "2026-12-10", "end": "2027-01-10", "owner": "backend" }
+          "plan": {
+            "milestone": "M4 平台增强",
+            "start": "2026-12-10",
+            "end": "2027-01-10",
+            "owner": "backend"
+          }
         },
         {
           "id": "accounts-api-key",
@@ -51,13 +79,33 @@
           "status": "done",
           "priority": "P1",
           "subFeatures": [
-            { "name": "依赖接入与 UserApiKey 模型迁移", "status": "done" },
-            { "name": "明文加密落库与签发/解密服务", "status": "done" },
-            { "name": "自研认证类与 request.user 绑定", "status": "done" },
-            { "name": "Key 签发/查询/reveal/启停/续签管理接口", "status": "done" },
-            { "name": "接口与权限测试、文档收尾", "status": "done" }
+            {
+              "name": "依赖接入与 UserApiKey 模型迁移",
+              "status": "done"
+            },
+            {
+              "name": "明文加密落库与签发/解密服务",
+              "status": "done"
+            },
+            {
+              "name": "自研认证类与 request.user 绑定",
+              "status": "done"
+            },
+            {
+              "name": "Key 签发/查询/reveal/启停/续签管理接口",
+              "status": "done"
+            },
+            {
+              "name": "接口与权限测试、文档收尾",
+              "status": "done"
+            }
           ],
-          "plan": { "milestone": "M4 平台增强", "start": "2026-12-22", "end": "2027-01-05", "owner": "backend" }
+          "plan": {
+            "milestone": "M4 平台增强",
+            "start": "2026-12-22",
+            "end": "2027-01-05",
+            "owner": "backend"
+          }
         }
       ]
     },
@@ -73,11 +121,25 @@
           "status": "done",
           "priority": "P0",
           "subFeatures": [
-            { "name": "会话与消息持久化", "status": "done" },
-            { "name": "SSE 流式输出与断线处理", "status": "done" },
-            { "name": "前端聊天窗口与 Markdown 渲染", "status": "done" }
+            {
+              "name": "会话与消息持久化",
+              "status": "done"
+            },
+            {
+              "name": "SSE 流式输出与断线处理",
+              "status": "done"
+            },
+            {
+              "name": "前端聊天窗口与 Markdown 渲染",
+              "status": "done"
+            }
           ],
-          "plan": { "milestone": "M2 AI 能力", "start": "2026-09-25", "end": "2026-10-20", "owner": "backend + frontend" }
+          "plan": {
+            "milestone": "M2 AI 能力",
+            "start": "2026-09-25",
+            "end": "2026-10-20",
+            "owner": "backend + frontend"
+          }
         },
         {
           "id": "assistant-knowledge-tools",
@@ -85,11 +147,25 @@
           "status": "done",
           "priority": "P0",
           "subFeatures": [
-            { "name": "知识检索 Tool 封装", "status": "done" },
-            { "name": "检索结果引用与来源展示", "status": "done" },
-            { "name": "工具调用单元测试", "status": "done" }
+            {
+              "name": "知识检索 Tool 封装",
+              "status": "done"
+            },
+            {
+              "name": "检索结果引用与来源展示",
+              "status": "done"
+            },
+            {
+              "name": "工具调用单元测试",
+              "status": "done"
+            }
           ],
-          "plan": { "milestone": "M2 AI 能力", "start": "2026-10-10", "end": "2026-11-01", "owner": "backend" }
+          "plan": {
+            "milestone": "M2 AI 能力",
+            "start": "2026-10-10",
+            "end": "2026-11-01",
+            "owner": "backend"
+          }
         },
         {
           "id": "assistant-process-trace",
@@ -97,11 +173,25 @@
           "status": "in_progress",
           "priority": "P1",
           "subFeatures": [
-            { "name": "Agent 思考/工具调用事件采集", "status": "in_progress" },
-            { "name": "前端过程时间线展示", "status": "todo" },
-            { "name": "MCP 工具接入统一追踪", "status": "todo" }
+            {
+              "name": "Agent 思考/工具调用事件采集",
+              "status": "in_progress"
+            },
+            {
+              "name": "前端过程时间线展示",
+              "status": "todo"
+            },
+            {
+              "name": "MCP 工具接入统一追踪",
+              "status": "todo"
+            }
           ],
-          "plan": { "milestone": "M3 可观测性", "start": "2026-11-20", "end": "2026-12-25", "owner": "backend + frontend" }
+          "plan": {
+            "milestone": "M3 可观测性",
+            "start": "2026-11-20",
+            "end": "2026-12-25",
+            "owner": "backend + frontend"
+          }
         },
         {
           "id": "assistant-skills",
@@ -109,10 +199,21 @@
           "status": "todo",
           "priority": "P2",
           "subFeatures": [
-            { "name": "Skill 动态加载到 Agent", "status": "todo" },
-            { "name": "Skill Hub 与助手联动", "status": "todo" }
+            {
+              "name": "Skill 动态加载到 Agent",
+              "status": "todo"
+            },
+            {
+              "name": "Skill Hub 与助手联动",
+              "status": "todo"
+            }
           ],
-          "plan": { "milestone": "M4 平台增强", "start": "2027-01-15", "end": "2027-02-15", "owner": "backend" }
+          "plan": {
+            "milestone": "M4 平台增强",
+            "start": "2027-01-15",
+            "end": "2027-02-15",
+            "owner": "backend"
+          }
         }
       ]
     },
@@ -128,11 +229,25 @@
           "status": "done",
           "priority": "P0",
           "subFeatures": [
-            { "name": "基于 python-gitlab 的最小接口集封装", "status": "done" },
-            { "name": "专用 Bot 账号级 Token 管理", "status": "done" },
-            { "name": "手动测试脚本验证", "status": "done" }
+            {
+              "name": "基于 python-gitlab 的最小接口集封装",
+              "status": "done"
+            },
+            {
+              "name": "专用 Bot 账号级 Token 管理",
+              "status": "done"
+            },
+            {
+              "name": "手动测试脚本验证",
+              "status": "done"
+            }
           ],
-          "plan": { "milestone": "M2 AI 能力", "start": "2026-10-25", "end": "2026-11-10", "owner": "backend" }
+          "plan": {
+            "milestone": "M2 AI 能力",
+            "start": "2026-10-25",
+            "end": "2026-11-10",
+            "owner": "backend"
+          }
         },
         {
           "id": "review-webhook",
@@ -140,14 +255,37 @@
           "status": "in_progress",
           "priority": "P0",
           "subFeatures": [
-            { "name": "CI 触发与任务查询接口（POST /runs/ 202 投递、列表/状态/结果查询）", "status": "done" },
-            { "name": "Celery 异步评审执行链路（原子认领、检出与 diff、Claude Code 评审落库）", "status": "done" },
-            { "name": "触发接口鉴权加固（API Key 替换临时 AllowAny）", "status": "todo" },
-            { "name": "评审工作区持久化挂载与 Beat 定期清理", "status": "todo" },
-            { "name": "评审评论回写 MR（MR Note / 行内 Discussion）", "status": "todo" },
-            { "name": "Commit Status + CI 退出码合并门禁", "status": "todo" }
+            {
+              "name": "CI 触发与任务查询接口（POST /runs/ 202 投递、列表/状态/结果查询）",
+              "status": "done"
+            },
+            {
+              "name": "Celery 异步评审执行链路（原子认领、检出与 diff、Claude Code 评审落库）",
+              "status": "done"
+            },
+            {
+              "name": "触发接口鉴权加固（API Key 替换临时 AllowAny）",
+              "status": "todo"
+            },
+            {
+              "name": "评审工作区持久化挂载与 Beat 定期清理",
+              "status": "todo"
+            },
+            {
+              "name": "评审评论回写 MR（MR Note / 行内 Discussion）",
+              "status": "todo"
+            },
+            {
+              "name": "Commit Status + CI 退出码合并门禁",
+              "status": "todo"
+            }
           ],
-          "plan": { "milestone": "M3 可观测性", "start": "2026-11-15", "end": "2026-12-20", "owner": "backend" }
+          "plan": {
+            "milestone": "M3 可观测性",
+            "start": "2026-11-15",
+            "end": "2026-12-20",
+            "owner": "backend"
+          }
         },
         {
           "id": "review-unit-test",
@@ -155,10 +293,21 @@
           "status": "todo",
           "priority": "P1",
           "subFeatures": [
-            { "name": "变更文件单测生成 Agent", "status": "todo" },
-            { "name": "单测回流分支策略 (Job Hook)", "status": "todo" }
+            {
+              "name": "变更文件单测生成 Agent",
+              "status": "todo"
+            },
+            {
+              "name": "单测回流分支策略 (Job Hook)",
+              "status": "todo"
+            }
           ],
-          "plan": { "milestone": "M4 平台增强", "start": "2027-01-05", "end": "2027-02-01", "owner": "backend" }
+          "plan": {
+            "milestone": "M4 平台增强",
+            "start": "2027-01-05",
+            "end": "2027-02-01",
+            "owner": "backend"
+          }
         },
         {
           "id": "review-frontend",
@@ -166,11 +315,25 @@
           "status": "done",
           "priority": "P0",
           "subFeatures": [
-            { "name": "CI 中心路由、菜单与 API 封装", "status": "done" },
-            { "name": "5 秒轮询任务列表与状态展示", "status": "done" },
-            { "name": "评审结果弹窗与中英文案", "status": "done" }
+            {
+              "name": "CI 中心路由、菜单与 API 封装",
+              "status": "done"
+            },
+            {
+              "name": "5 秒轮询任务列表与状态展示",
+              "status": "done"
+            },
+            {
+              "name": "评审结果弹窗与中英文案",
+              "status": "done"
+            }
           ],
-          "plan": { "milestone": "M3 可观测性", "start": "2026-11-15", "end": "2026-12-20", "owner": "frontend" }
+          "plan": {
+            "milestone": "M3 可观测性",
+            "start": "2026-11-15",
+            "end": "2026-12-20",
+            "owner": "frontend"
+          }
         }
       ]
     },
@@ -186,11 +349,25 @@
           "status": "done",
           "priority": "P0",
           "subFeatures": [
-            { "name": "文档上传与对象存储", "status": "done" },
-            { "name": "文本分块 (Chunking) 策略", "status": "done" },
-            { "name": "Celery 异步 Embedding 任务", "status": "done" }
+            {
+              "name": "文档上传与对象存储",
+              "status": "done"
+            },
+            {
+              "name": "文本分块 (Chunking) 策略",
+              "status": "done"
+            },
+            {
+              "name": "Celery 异步 Embedding 任务",
+              "status": "done"
+            }
           ],
-          "plan": { "milestone": "M2 AI 能力", "start": "2026-09-25", "end": "2026-10-25", "owner": "backend" }
+          "plan": {
+            "milestone": "M2 AI 能力",
+            "start": "2026-09-25",
+            "end": "2026-10-25",
+            "owner": "backend"
+          }
         },
         {
           "id": "knowledge-search",
@@ -198,11 +375,25 @@
           "status": "done",
           "priority": "P0",
           "subFeatures": [
-            { "name": "Elasticsearch 索引管理", "status": "done" },
-            { "name": "混合检索与结果分页", "status": "done" },
-            { "name": "检索服务单元测试", "status": "done" }
+            {
+              "name": "Elasticsearch 索引管理",
+              "status": "done"
+            },
+            {
+              "name": "混合检索与结果分页",
+              "status": "done"
+            },
+            {
+              "name": "检索服务单元测试",
+              "status": "done"
+            }
           ],
-          "plan": { "milestone": "M2 AI 能力", "start": "2026-10-15", "end": "2026-11-05", "owner": "backend" }
+          "plan": {
+            "milestone": "M2 AI 能力",
+            "start": "2026-10-15",
+            "end": "2026-11-05",
+            "owner": "backend"
+          }
         },
         {
           "id": "knowledge-console",
@@ -210,11 +401,25 @@
           "status": "in_progress",
           "priority": "P1",
           "subFeatures": [
-            { "name": "知识库/文档列表与详情页", "status": "done" },
-            { "name": "分块预览与重建索引操作", "status": "in_progress" },
-            { "name": "检索效果在线调试", "status": "todo" }
+            {
+              "name": "知识库/文档列表与详情页",
+              "status": "done"
+            },
+            {
+              "name": "分块预览与重建索引操作",
+              "status": "in_progress"
+            },
+            {
+              "name": "检索效果在线调试",
+              "status": "todo"
+            }
           ],
-          "plan": { "milestone": "M3 可观测性", "start": "2026-11-25", "end": "2026-12-30", "owner": "frontend" }
+          "plan": {
+            "milestone": "M3 可观测性",
+            "start": "2026-11-25",
+            "end": "2026-12-30",
+            "owner": "frontend"
+          }
         }
       ]
     },
@@ -230,11 +435,25 @@
           "status": "done",
           "priority": "P1",
           "subFeatures": [
-            { "name": "Skill 包上传与格式校验", "status": "done" },
-            { "name": "归档存储与版本管理", "status": "done" },
-            { "name": "权限控制与分页查询", "status": "done" }
+            {
+              "name": "Skill 包上传与格式校验",
+              "status": "done"
+            },
+            {
+              "name": "归档存储与版本管理",
+              "status": "done"
+            },
+            {
+              "name": "权限控制与分页查询",
+              "status": "done"
+            }
           ],
-          "plan": { "milestone": "M2 AI 能力", "start": "2026-10-20", "end": "2026-11-15", "owner": "backend" }
+          "plan": {
+            "milestone": "M2 AI 能力",
+            "start": "2026-10-20",
+            "end": "2026-11-15",
+            "owner": "backend"
+          }
         },
         {
           "id": "skill-agent",
@@ -242,10 +461,21 @@
           "status": "todo",
           "priority": "P2",
           "subFeatures": [
-            { "name": "Agent 侧 Skill 解析与挂载", "status": "todo" },
-            { "name": "skills-lock.json 依赖锁定", "status": "in_progress" }
+            {
+              "name": "Agent 侧 Skill 解析与挂载",
+              "status": "todo"
+            },
+            {
+              "name": "skills-lock.json 依赖锁定",
+              "status": "in_progress"
+            }
           ],
-          "plan": { "milestone": "M4 平台增强", "start": "2027-01-15", "end": "2027-02-20", "owner": "backend" }
+          "plan": {
+            "milestone": "M4 平台增强",
+            "start": "2027-01-15",
+            "end": "2027-02-20",
+            "owner": "backend"
+          }
         }
       ]
     },
@@ -261,11 +491,25 @@
           "status": "done",
           "priority": "P0",
           "subFeatures": [
-            { "name": "多 Provider 配置 (模型/Endpoint)", "status": "done" },
-            { "name": "API Key 加密存储", "status": "done" },
-            { "name": "配置校验与管理员权限", "status": "done" }
+            {
+              "name": "多 Provider 配置 (模型/Endpoint)",
+              "status": "done"
+            },
+            {
+              "name": "API Key 加密存储",
+              "status": "done"
+            },
+            {
+              "name": "配置校验与管理员权限",
+              "status": "done"
+            }
           ],
-          "plan": { "milestone": "M1 基础底座", "start": "2026-09-15", "end": "2026-10-10", "owner": "backend" }
+          "plan": {
+            "milestone": "M1 基础底座",
+            "start": "2026-09-15",
+            "end": "2026-10-10",
+            "owner": "backend"
+          }
         },
         {
           "id": "setting-audit",
@@ -273,10 +517,21 @@
           "status": "todo",
           "priority": "P2",
           "subFeatures": [
-            { "name": "配置修改操作日志", "status": "todo" },
-            { "name": "敏感操作二次确认", "status": "todo" }
+            {
+              "name": "配置修改操作日志",
+              "status": "todo"
+            },
+            {
+              "name": "敏感操作二次确认",
+              "status": "todo"
+            }
           ],
-          "plan": { "milestone": "M4 平台增强", "start": "2027-02-01", "end": "2027-02-28", "owner": "backend" }
+          "plan": {
+            "milestone": "M4 平台增强",
+            "start": "2027-02-01",
+            "end": "2027-02-28",
+            "owner": "backend"
+          }
         },
         {
           "id": "setting-overview-dashboard",
@@ -284,11 +539,51 @@
           "status": "done",
           "priority": "P1",
           "subFeatures": [
-            { "name": "system_setting 概览统计接口（Skill/MCP/Code Review/知识库/共享记忆）", "status": "done" },
-            { "name": "首页精简工作台与菜单合并", "status": "done" },
-            { "name": "概览分析页真实数据图表与测试验收", "status": "done" }
+            {
+              "name": "system_setting 概览统计接口（Skill/MCP/Code Review/知识库/共享记忆）",
+              "status": "done"
+            },
+            {
+              "name": "首页精简工作台与菜单合并",
+              "status": "done"
+            },
+            {
+              "name": "概览分析页真实数据图表与测试验收",
+              "status": "done"
+            }
           ],
-          "plan": { "milestone": "M4 平台增强", "start": "2027-01-02", "end": "2027-01-03", "owner": "fullstack" }
+          "plan": {
+            "milestone": "M4 平台增强",
+            "start": "2027-01-02",
+            "end": "2027-01-03",
+            "owner": "fullstack"
+          }
+        },
+        {
+          "id": "setting-notification-center",
+          "name": "通用消息通知表与首页/顶栏通知展示",
+          "status": "done",
+          "priority": "P1",
+          "subFeatures": [
+            {
+              "name": "system_setting Notification 模型、迁移文件与通用写入/查询 service",
+              "status": "done"
+            },
+            {
+              "name": "通知只读列表接口与 memory/knowledge 录入写入钩子",
+              "status": "done"
+            },
+            {
+              "name": "首页通知面板与顶栏通知铃铛接入真实接口及测试",
+              "status": "done"
+            }
+          ],
+          "plan": {
+            "milestone": "M4 平台增强",
+            "start": "2027-01-02",
+            "end": "2027-01-02",
+            "owner": "fullstack"
+          }
         }
       ]
     },
@@ -304,11 +599,25 @@
           "status": "todo",
           "priority": "P2",
           "subFeatures": [
-            { "name": "应用日志接入 Elasticsearch", "status": "todo" },
-            { "name": "日志检索页面", "status": "todo" },
-            { "name": "AI 任务执行日志关联", "status": "todo" }
+            {
+              "name": "应用日志接入 Elasticsearch",
+              "status": "todo"
+            },
+            {
+              "name": "日志检索页面",
+              "status": "todo"
+            },
+            {
+              "name": "AI 任务执行日志关联",
+              "status": "todo"
+            }
           ],
-          "plan": { "milestone": "M5 运维闭环", "start": "2027-03-01", "end": "2027-04-01", "owner": "backend + frontend" }
+          "plan": {
+            "milestone": "M5 运维闭环",
+            "start": "2027-03-01",
+            "end": "2027-04-01",
+            "owner": "backend + frontend"
+          }
         }
       ]
     },
@@ -324,11 +633,25 @@
           "status": "done",
           "priority": "P0",
           "subFeatures": [
-            { "name": "MySQL/PostgreSQL/Redis/ES 一键启动", "status": "done" },
-            { "name": "前后端镜像构建与 Makefile 封装", "status": "done" },
-            { "name": "env 插值与 env_file 作用域规范", "status": "done" }
+            {
+              "name": "MySQL/PostgreSQL/Redis/ES 一键启动",
+              "status": "done"
+            },
+            {
+              "name": "前后端镜像构建与 Makefile 封装",
+              "status": "done"
+            },
+            {
+              "name": "env 插值与 env_file 作用域规范",
+              "status": "done"
+            }
           ],
-          "plan": { "milestone": "M1 基础底座", "start": "2026-09-01", "end": "2026-09-30", "owner": "devops" }
+          "plan": {
+            "milestone": "M1 基础底座",
+            "start": "2026-09-01",
+            "end": "2026-09-30",
+            "owner": "devops"
+          }
         },
         {
           "id": "infra-celery",
@@ -336,11 +659,25 @@
           "status": "done",
           "priority": "P0",
           "subFeatures": [
-            { "name": "Worker/Beat 容器化运行", "status": "done" },
-            { "name": "AI 任务异步化不占用 Web 主线程", "status": "done" },
-            { "name": "任务使用文档", "status": "done" }
+            {
+              "name": "Worker/Beat 容器化运行",
+              "status": "done"
+            },
+            {
+              "name": "AI 任务异步化不占用 Web 主线程",
+              "status": "done"
+            },
+            {
+              "name": "任务使用文档",
+              "status": "done"
+            }
           ],
-          "plan": { "milestone": "M1 基础底座", "start": "2026-09-20", "end": "2026-10-15", "owner": "backend" }
+          "plan": {
+            "milestone": "M1 基础底座",
+            "start": "2026-09-20",
+            "end": "2026-10-15",
+            "owner": "backend"
+          }
         },
         {
           "id": "infra-cicd",
@@ -348,11 +685,25 @@
           "status": "in_progress",
           "priority": "P1",
           "subFeatures": [
-            { "name": "后端测试与镜像构建 Job", "status": "done" },
-            { "name": "AI Review 合并门禁接入 CI", "status": "in_progress" },
-            { "name": "前端类型检查与构建门禁", "status": "todo" }
+            {
+              "name": "后端测试与镜像构建 Job",
+              "status": "done"
+            },
+            {
+              "name": "AI Review 合并门禁接入 CI",
+              "status": "in_progress"
+            },
+            {
+              "name": "前端类型检查与构建门禁",
+              "status": "todo"
+            }
           ],
-          "plan": { "milestone": "M3 可观测性", "start": "2026-11-20", "end": "2026-12-31", "owner": "devops" }
+          "plan": {
+            "milestone": "M3 可观测性",
+            "start": "2026-11-20",
+            "end": "2026-12-31",
+            "owner": "devops"
+          }
         }
       ]
     },
@@ -368,12 +719,29 @@
           "status": "done",
           "priority": "P1",
           "subFeatures": [
-            { "name": "双表模型（tags/platform/pending 状态）与 makemigrations 迁移文件", "status": "done" },
-            { "name": "REST API（/api/memories CRUD + vectorize 手动触发）与 Celery 原子分块向量化", "status": "done" },
-            { "name": "前端共享记忆页面（列表/筛选/新建/编辑/详情/手动向量化/删除）与双语文案（已浏览器联调验收）", "status": "done" },
-            { "name": "Redis 独占编辑锁（TTL+心跳续期、lock_token 保存、互斥与锁失效提示）", "status": "done" }
+            {
+              "name": "双表模型（tags/platform/pending 状态）与 makemigrations 迁移文件",
+              "status": "done"
+            },
+            {
+              "name": "REST API（/api/memories CRUD + vectorize 手动触发）与 Celery 原子分块向量化",
+              "status": "done"
+            },
+            {
+              "name": "前端共享记忆页面（列表/筛选/新建/编辑/详情/手动向量化/删除）与双语文案（已浏览器联调验收）",
+              "status": "done"
+            },
+            {
+              "name": "Redis 独占编辑锁（TTL+心跳续期、lock_token 保存、互斥与锁失效提示）",
+              "status": "done"
+            }
           ],
-          "plan": { "milestone": "M4 平台增强", "start": "2026-12-29", "end": "2026-12-31", "owner": "backend" }
+          "plan": {
+            "milestone": "M4 平台增强",
+            "start": "2026-12-29",
+            "end": "2026-12-31",
+            "owner": "backend"
+          }
         },
         {
           "id": "shared-memory-mcp",
@@ -381,14 +749,37 @@
           "status": "in_progress",
           "priority": "P1",
           "subFeatures": [
-            { "name": "apps.memory App、双表模型（tags 列表 + platform 字段）与 makemigrations 迁移文件", "status": "done" },
-            { "name": "Celery 异步向量化与分块原子替换（复用 knowledge 队列）", "status": "done" },
-            { "name": "MCP 第一阶段外部 4 工具（search 整篇返回/get/create/update、自动向量化、权限与编辑锁避让、真实协议 E2E）", "status": "done" },
-            { "name": "写安全补充：密钥正则拦截（base_version 乐观锁已明确不做）", "status": "todo" },
-            { "name": "homeops_assistant 内置共享记忆子 Agent（memory_assistant）本地工具接入（ToolContext 绑定用户）", "status": "done" },
-            { "name": "delete_memory MCP 工具与后续阶段端到端验收（待用户确认范围）", "status": "todo" }
+            {
+              "name": "apps.memory App、双表模型（tags 列表 + platform 字段）与 makemigrations 迁移文件",
+              "status": "done"
+            },
+            {
+              "name": "Celery 异步向量化与分块原子替换（复用 knowledge 队列）",
+              "status": "done"
+            },
+            {
+              "name": "MCP 第一阶段外部 4 工具（search 整篇返回/get/create/update、自动向量化、权限与编辑锁避让、真实协议 E2E）",
+              "status": "done"
+            },
+            {
+              "name": "写安全补充：密钥正则拦截（base_version 乐观锁已明确不做）",
+              "status": "todo"
+            },
+            {
+              "name": "homeops_assistant 内置共享记忆子 Agent（memory_assistant）本地工具接入（ToolContext 绑定用户）",
+              "status": "done"
+            },
+            {
+              "name": "delete_memory MCP 工具与后续阶段端到端验收（待用户确认范围）",
+              "status": "todo"
+            }
           ],
-          "plan": { "milestone": "M4 平台增强", "start": "2026-12-27", "end": "2026-12-31", "owner": "backend" }
+          "plan": {
+            "milestone": "M4 平台增强",
+            "start": "2026-12-27",
+            "end": "2026-12-31",
+            "owner": "backend"
+          }
         }
       ]
     }

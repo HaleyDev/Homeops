@@ -6,10 +6,14 @@ import {
   getMCPOverviewApi,
   getMemoryOverviewApi,
   getSkillOverviewApi,
+  getSystemNotificationsApi,
+  markAllNotificationsReadApi,
+  markNotificationReadApi,
 } from '#/api/system-setting';
 
 const requestClient = vi.hoisted(() => ({
   get: vi.fn(),
+  post: vi.fn(),
 }));
 
 vi.mock('#/api/request', () => ({ requestClient }));
@@ -57,6 +61,30 @@ describe('overview api', () => {
     await getMemoryOverviewApi();
     expect(requestClient.get).toHaveBeenLastCalledWith(
       '/system-setting/overview/memory/',
+    );
+  });
+
+  it('请求通用消息通知列表接口并传递 limit', async () => {
+    await getSystemNotificationsApi();
+    expect(requestClient.get).toHaveBeenLastCalledWith(
+      '/system-setting/notifications/',
+      { params: { limit: 20 } },
+    );
+
+    await getSystemNotificationsApi(5, 'unread');
+    expect(requestClient.get).toHaveBeenLastCalledWith(
+      '/system-setting/notifications/',
+      { params: { limit: 5, status: 'unread' } },
+    );
+
+    await markNotificationReadApi(12);
+    expect(requestClient.post).toHaveBeenLastCalledWith(
+      '/system-setting/notifications/12/read/',
+    );
+
+    await markAllNotificationsReadApi();
+    expect(requestClient.post).toHaveBeenLastCalledWith(
+      '/system-setting/notifications/read-all/',
     );
   });
 });

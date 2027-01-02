@@ -219,3 +219,40 @@ export function getMemoryOverviewApi() {
     '/system-setting/overview/memory/',
   );
 }
+
+export type NotificationStatus = 'read' | 'unread';
+
+export interface SystemNotification {
+  actor: null | number;
+  actor_name: string;
+  content: string;
+  created_at: string;
+  event_type: string;
+  extra_data: Record<string, unknown>;
+  id: number;
+  link: string;
+  status: NotificationStatus;
+  title: string;
+}
+
+export function getSystemNotificationsApi(
+  limit = 20,
+  status?: NotificationStatus,
+) {
+  return requestClient.get<{ items: SystemNotification[] }>(
+    '/system-setting/notifications/',
+    { params: status ? { limit, status } : { limit } },
+  );
+}
+
+export function markNotificationReadApi(id: number) {
+  return requestClient.post<{ item: SystemNotification }>(
+    `/system-setting/notifications/${id}/read/`,
+  );
+}
+
+export function markAllNotificationsReadApi() {
+  return requestClient.post<{ updated: number }>(
+    '/system-setting/notifications/read-all/',
+  );
+}

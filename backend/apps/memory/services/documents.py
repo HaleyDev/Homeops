@@ -1,4 +1,5 @@
 import hashlib
+import logging
 
 from django.db import transaction
 
@@ -10,6 +11,34 @@ from .edit_lock import (
 )
 from .exceptions import MemoryEditLockConflict
 
+logger = logging.getLogger(__name__)
+
+
+def _record_memory_created_notification(document_id, title, platform, actor):
+    try:
+        from apps.system_setting.services import (
+            EVENT_TYPE_MEMORY_CREATED,
+            create_notification,
+            resolve_user_display_name,
+        )
+
+        actor_name = resolve_user_display_name(actor) or '系统'
+        create_notification(
+            event_type=EVENT_TYPE_MEMORY_CREATED,
+            title='记忆录入',
+            content=f'{actor_name} 录入了共享记忆「{title}」',
+            actor=actor,
+            link='/agent-center/memory',
+            extra_data={'memory_id': document_id, 'platform': platform},
+        )
+    except Exception as exc:
+        logger.warning(
+            'Memory notification write failed: memory_id=%s error=%s',
+            document_id,
+            exc,
+            exc_info=True,
+        )
+
 
 def compute_content_hash(content):
     return hashlib.sha256(content.encode('utf-8')).hexdigest()
@@ -17,7 +46,7 @@ def compute_content_hash(content):
 
 def create_memory_document(*, user, validated_data):
     with transaction.atomic():
-        return MemoryDocument.objects.create(
+        document = MemoryDocument.objects.create(
             owner_user=user,
             title=validated_data['title'],
             content=validated_data['content'],
@@ -29,6 +58,15 @@ def create_memory_document(*, user, validated_data):
             active_version=0,
             vectorization_status=MemoryDocument.VectorizationStatus.PENDING,
         )
+        transaction.on_commit(
+            lambda: _record_memory_created_notification(
+                document.id,
+                document.title,
+                document.platform,
+                user,
+            )
+        )
+        return document
 
 
 def can_manage_memory(user, document):

@@ -8,6 +8,9 @@ from .views import (
     LLMProviderViewSet,
     MCPOverviewView,
     MemoryOverviewView,
+    NotificationListView,
+    NotificationMarkAllReadView,
+    NotificationReadView,
     SelectionDetailView,
     SelectionListView,
     SkillOverviewView,
@@ -18,6 +21,17 @@ router.register("llm/providers", LLMProviderViewSet, basename="llm-provider")
 router.register("llm/models", LLMModelViewSet, basename="llm-model")
 
 urlpatterns = [
+    path("notifications/", NotificationListView.as_view(), name="notifications"),
+    path(
+        "notifications/read-all/",
+        NotificationMarkAllReadView.as_view(),
+        name="notifications-read-all",
+    ),
+    path(
+        "notifications/<int:pk>/read/",
+        NotificationReadView.as_view(),
+        name="notification-read",
+    ),
     path("overview/skills/", SkillOverviewView.as_view(), name="overview-skills"),
     path("overview/mcp/", MCPOverviewView.as_view(), name="overview-mcp"),
     path(

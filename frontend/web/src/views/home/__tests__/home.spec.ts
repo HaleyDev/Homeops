@@ -8,6 +8,11 @@ import dashboardRoutes from '../../../router/routes/modules/dashboard';
 const openWindowMock = vi.hoisted(() => vi.fn());
 
 vi.mock('@vben/utils', () => ({ openWindow: openWindowMock }));
+vi.mock('../components/notification-panel.vue', () => ({
+  default: {
+    template: '<section data-testid="notification-panel-stub" />',
+  },
+}));
 vi.mock('@vben/icons', () => ({
   IconifyIcon: { props: ['icon'], template: '<span class="icon-stub" />' },
 }));
@@ -51,6 +56,9 @@ describe('首页精简工作台', () => {
     expect(wrapper.text()).toContain('张三');
     expect(wrapper.text()).not.toContain('default-fake-actions');
     expect(wrapper.text()).not.toContain('今日晴');
+    expect(
+      wrapper.find('[data-testid="notification-panel-stub"]').exists(),
+    ).toBe(true);
   });
 
   it('点击卡片在新标签页打开对应服务地址', async () => {

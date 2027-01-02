@@ -80,6 +80,8 @@
         </div>
       </div>
     </div>
+
+    <NotificationPanel class="mt-5" />
   </div>
 </template>
 
@@ -94,6 +96,7 @@ import { openWindow } from '@vben/utils';
 
 import { $t } from '#/locales';
 
+import NotificationPanel from './components/notification-panel.vue';
 import { serviceItems } from './services';
 
 const userStore = useUserStore();
