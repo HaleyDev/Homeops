@@ -371,3 +371,107 @@ class LLMConfigurationTestCase(TestCase):
         response = self.client.post(url, payload, format="json")
         self.assertEqual(response.status_code, 400)
         self.assertNotIn("another-secret", response.content.decode())
+
+
+class OverviewStatsAPITestCase(TestCase):
+    urls = [
+        "/api/system-setting/overview/skills/",
+        "/api/system-setting/overview/mcp/",
+        "/api/system-setting/overview/code-review/",
+        "/api/system-setting/overview/knowledge/",
+        "/api/system-setting/overview/memory/",
+    ]
+
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(
+            username="overview-user",
+            password="password",
+        )
+        self.client = APIClient()
+
+    def test_anonymous_requests_are_rejected(self):
+        for url in self.urls:
+            with self.subTest(url=url):
+                response = self.client.get(url)
+                self.assertIn(response.status_code, {401, 403})
+
+    @patch("apps.mcp_gateway.services.list_registered_mcp_apps")
+    @patch("apps.skill_hub.services.stats.builtin.iter_builtin_skills")
+    def test_authenticated_non_superuser_can_read_all_stats(
+        self,
+        iter_builtin,
+        list_mcp_apps,
+    ):
+        iter_builtin.return_value = [{"name": "builtin-a"}, {"name": "builtin-b"}]
+        list_mcp_apps.return_value = [
+            {
+                "domain_key": "memory",
+                "display_name": "Memory",
+                "description": "",
+                "url_path": "/mcp/memory",
+                "tool_count": 4,
+            },
+            {
+                "domain_key": "knowledge",
+                "display_name": "Knowledge",
+                "description": "",
+                "url_path": "/mcp/knowledge",
+                "tool_count": 2,
+            },
+        ]
+        self.client.force_authenticate(self.user)
+
+        skills = self.client.get(self.urls[0])
+        self.assertEqual(skills.status_code, 200)
+        self.assertEqual(skills.data["code"], 0)
+        self.assertEqual(
+            skills.data["data"],
+            {
+                "total_count": 2,
+                "custom_count": 0,
+                "builtin_count": 2,
+                "published_custom_count": 0,
+            },
+        )
+
+        mcp = self.client.get(self.urls[1])
+        self.assertEqual(mcp.status_code, 200)
+        self.assertEqual(mcp.data["code"], 0)
+        self.assertEqual(mcp.data["data"]["domain_count"], 2)
+        self.assertEqual(mcp.data["data"]["tool_count"], 6)
+        self.assertEqual(len(mcp.data["data"]["domains"]), 2)
+
+        review = self.client.get(self.urls[2])
+        self.assertEqual(review.status_code, 200)
+        self.assertEqual(review.data["code"], 0)
+        self.assertEqual(review.data["data"]["days"], 14)
+        self.assertEqual(len(review.data["data"]["trend"]), 14)
+
+    def test_code_review_days_validation(self):
+        self.client.force_authenticate(self.user)
+        for invalid in ("15", "abc"):
+            with self.subTest(days=invalid):
+                response = self.client.get(
+                    f"{self.urls[2]}?days={invalid}",
+                )
+                self.assertEqual(response.status_code, 400)
+
+        response = self.client.get(f"{self.urls[2]}?days=7")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["data"]["days"], 7)
+        self.assertEqual(len(response.data["data"]["trend"]), 7)
+
+    def test_knowledge_and_memory_endpoints_for_regular_user(self):
+        self.client.force_authenticate(self.user)
+
+        knowledge = self.client.get(self.urls[3])
+        self.assertEqual(knowledge.status_code, 200)
+        self.assertEqual(knowledge.data["code"], 0)
+        self.assertEqual(knowledge.data["data"]["knowledge_base_count"], 0)
+        self.assertIn("status_counts", knowledge.data["data"])
+
+        memory = self.client.get(self.urls[4])
+        self.assertEqual(memory.status_code, 200)
+        self.assertEqual(memory.data["code"], 0)
+        self.assertEqual(memory.data["data"]["document_count"], 0)
+        self.assertIn("platform_counts", memory.data["data"])

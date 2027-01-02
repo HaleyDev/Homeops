@@ -2,7 +2,7 @@
   "project": "Homeops",
   "description": "Homeops 一站式运维平台功能清单与开发计划",
   "version": "1.0.0",
-  "updatedAt": "2026-12-29",
+  "updatedAt": "2027-01-02",
   "statusLegend": {
     "done": "已完成",
     "in_progress": "进行中",
@@ -277,6 +277,18 @@
             { "name": "敏感操作二次确认", "status": "todo" }
           ],
           "plan": { "milestone": "M4 平台增强", "start": "2027-02-01", "end": "2027-02-28", "owner": "backend" }
+        },
+        {
+          "id": "setting-overview-dashboard",
+          "name": "概览统计接口与首页工作台精简",
+          "status": "done",
+          "priority": "P1",
+          "subFeatures": [
+            { "name": "system_setting 概览统计接口（Skill/MCP/Code Review/知识库/共享记忆）", "status": "done" },
+            { "name": "首页精简工作台与菜单合并", "status": "done" },
+            { "name": "概览分析页真实数据图表与测试验收", "status": "done" }
+          ],
+          "plan": { "milestone": "M4 平台增强", "start": "2027-01-02", "end": "2027-01-03", "owner": "fullstack" }
         }
       ]
     },

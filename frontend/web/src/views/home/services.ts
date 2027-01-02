@@ -13,13 +13,15 @@ interface ServiceIcon {
   width: number;
 }
 
-interface ServiceItem {
+export interface ServiceItem {
+  /** 底部分类文案的 i18n key */
+  categoryKey: string;
   /** 品牌标准色（hex） */
   color: string;
+  /** 一句话描述的 i18n key */
+  descriptionKey: string;
   /** 图标（内嵌 SVG 的 Iconify 图标对象） */
   icon: ServiceIcon;
-  /** 一句话描述 */
-  description: string;
   /** 服务名称 */
   title: string;
   /** 服务地址（根据当前访问主机生成，点击卡片在新标签页打开） */
@@ -52,21 +54,24 @@ const serviceHost = window.location.hostname;
 export const serviceItems: ServiceItem[] = [
   {
     title: 'GitLab',
-    description: '代码仓库 · CI/CD',
+    descriptionKey: 'page.home.services.gitlabDescription',
+    categoryKey: 'page.home.services.gitlabCategory',
     icon: gitlabLogo,
     color: '#FC6D26',
     url: `http://${serviceHost}:9090`,
   },
   {
     title: 'Harbor',
-    description: 'Docker 镜像仓库',
+    descriptionKey: 'page.home.services.harborDescription',
+    categoryKey: 'page.home.services.harborCategory',
     icon: harborLogo,
     color: '#60B932',
     url: `http://${serviceHost}:2233`,
   },
   {
     title: 'Headlamp',
-    description: 'Kubernetes 集群面板',
+    descriptionKey: 'page.home.services.headlampDescription',
+    categoryKey: 'page.home.services.headlampCategory',
     icon: headlampLogo,
     color: '#333333',
     url: `http://${serviceHost}:30466/c/main/nodes`,

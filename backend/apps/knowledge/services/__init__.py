@@ -15,7 +15,10 @@ from .knowledge_documents import (
     retry_document,
 )
 
+from .stats import get_knowledge_stats_summary
+
 __all__ = [
+    'get_knowledge_stats_summary',
     'Conflict',
     'create_knowledge_base',
     'update_knowledge_base',

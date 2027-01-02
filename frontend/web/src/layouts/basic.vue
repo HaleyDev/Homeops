@@ -103,7 +103,7 @@ const notifications = ref<NotificationItem[]>([
     isRead: false,
     message: '描述信息描述信息描述信息',
     title: '跳转Workspace示例',
-    link: '/dashboard/workspace',
+    link: '/home',
   },
   {
     id: 6,

@@ -18,10 +18,12 @@ from .exceptions import (
     MemoryTaskDispatchFailed,
 )
 from .retrieval import get_memory_documents, search_memory_documents
+from .stats import get_memory_stats_summary
 from .vectorization import process_memory_document, request_memory_vectorization
 from .writes import create_memory_for_agent, update_memory_for_agent
 
 __all__ = [
+    'get_memory_stats_summary',
     'MemoryConflict',
     'MemoryEditLockConflict',
     'MemoryEditLockUnavailable',
