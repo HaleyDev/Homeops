@@ -234,6 +234,47 @@ class GitLabClient:
             notes = merge_request.notes.list(iterator=True)
             return [dict(note.attributes) for note in notes]
 
+    def delete_merge_request_note(
+        self,
+        project_id: int,
+        mr_iid: int,
+        note_id: int,
+    ) -> None:
+        """删除 MR 普通 Note。"""
+        with self._handle_api_errors():
+            project = self._get_project(project_id, lazy=True)
+            merge_request = project.mergerequests.get(mr_iid, lazy=True)
+            merge_request.notes.delete(note_id)
+
+    def list_merge_request_discussions(
+        self,
+        project_id: int,
+        mr_iid: int,
+    ) -> list[dict[str, Any]]:
+        """分页拉取 MR 全部 Discussion（含行内评论串），返回原始 attributes 字典。"""
+        with self._handle_api_errors():
+            project = self._get_project(project_id, lazy=True)
+            merge_request = project.mergerequests.get(mr_iid, lazy=True)
+            discussions = merge_request.discussions.list(iterator=True)
+            return [dict(item.attributes) for item in discussions]
+
+    def delete_merge_request_discussion_note(
+        self,
+        project_id: int,
+        mr_iid: int,
+        discussion_id: str,
+        note_id: int,
+    ) -> None:
+        """删除指定 Discussion 下的某条 Note；单条讨论删净后 GitLab 自动移除讨论。"""
+        with self._handle_api_errors():
+            project = self._get_project(project_id, lazy=True)
+            merge_request = project.mergerequests.get(mr_iid, lazy=True)
+            discussion = merge_request.discussions.get(
+                discussion_id,
+                lazy=True,
+            )
+            discussion.notes.delete(note_id)
+
     def set_commit_status(
         self,
         project_id: int,

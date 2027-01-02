@@ -1,5 +1,5 @@
 import os
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from cryptography.fernet import Fernet
 from django.contrib.auth import get_user_model
@@ -13,12 +13,16 @@ from .models import (
     LLMModelSelection,
     LLMProvider,
     ModelType,
+    Notification,
     SelectionCategory,
 )
 from .services import (
+    EVENT_TYPE_KNOWLEDGE_DOCUMENT_UPLOADED,
+    EVENT_TYPE_MEMORY_CREATED,
     ModelConfigurationError,
     SelectionError,
     clear_selection,
+    create_notification,
     get_effective_model_config,
     select_model,
 )
@@ -371,3 +375,309 @@ class LLMConfigurationTestCase(TestCase):
         response = self.client.post(url, payload, format="json")
         self.assertEqual(response.status_code, 400)
         self.assertNotIn("another-secret", response.content.decode())
+
+
+class OverviewStatsAPITestCase(TestCase):
+    urls = [
+        "/api/system-setting/overview/skills/",
+        "/api/system-setting/overview/mcp/",
+        "/api/system-setting/overview/code-review/",
+        "/api/system-setting/overview/knowledge/",
+        "/api/system-setting/overview/memory/",
+    ]
+
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(
+            username="overview-user",
+            password="password",
+        )
+        self.client = APIClient()
+
+    def test_anonymous_requests_are_rejected(self):
+        for url in self.urls:
+            with self.subTest(url=url):
+                response = self.client.get(url)
+                self.assertIn(response.status_code, {401, 403})
+
+    @patch("apps.mcp_gateway.services.list_registered_mcp_apps")
+    @patch("apps.skill_hub.services.stats.builtin.iter_builtin_skills")
+    def test_authenticated_non_superuser_can_read_all_stats(
+        self,
+        iter_builtin,
+        list_mcp_apps,
+    ):
+        iter_builtin.return_value = [{"name": "builtin-a"}, {"name": "builtin-b"}]
+        list_mcp_apps.return_value = [
+            {
+                "domain_key": "memory",
+                "display_name": "Memory",
+                "description": "",
+                "url_path": "/mcp/memory",
+                "tool_count": 4,
+            },
+            {
+                "domain_key": "knowledge",
+                "display_name": "Knowledge",
+                "description": "",
+                "url_path": "/mcp/knowledge",
+                "tool_count": 2,
+            },
+        ]
+        self.client.force_authenticate(self.user)
+
+        skills = self.client.get(self.urls[0])
+        self.assertEqual(skills.status_code, 200)
+        self.assertEqual(skills.data["code"], 0)
+        self.assertEqual(
+            skills.data["data"],
+            {
+                "total_count": 2,
+                "custom_count": 0,
+                "builtin_count": 2,
+                "published_custom_count": 0,
+            },
+        )
+
+        mcp = self.client.get(self.urls[1])
+        self.assertEqual(mcp.status_code, 200)
+        self.assertEqual(mcp.data["code"], 0)
+        self.assertEqual(mcp.data["data"]["domain_count"], 2)
+        self.assertEqual(mcp.data["data"]["tool_count"], 6)
+        self.assertEqual(len(mcp.data["data"]["domains"]), 2)
+
+        review = self.client.get(self.urls[2])
+        self.assertEqual(review.status_code, 200)
+        self.assertEqual(review.data["code"], 0)
+        self.assertEqual(review.data["data"]["days"], 14)
+        self.assertEqual(len(review.data["data"]["trend"]), 14)
+
+    def test_code_review_days_validation(self):
+        self.client.force_authenticate(self.user)
+        for invalid in ("15", "abc"):
+            with self.subTest(days=invalid):
+                response = self.client.get(
+                    f"{self.urls[2]}?days={invalid}",
+                )
+                self.assertEqual(response.status_code, 400)
+
+        response = self.client.get(f"{self.urls[2]}?days=7")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["data"]["days"], 7)
+        self.assertEqual(len(response.data["data"]["trend"]), 7)
+
+    def test_knowledge_and_memory_endpoints_for_regular_user(self):
+        self.client.force_authenticate(self.user)
+
+        knowledge = self.client.get(self.urls[3])
+        self.assertEqual(knowledge.status_code, 200)
+        self.assertEqual(knowledge.data["code"], 0)
+        self.assertEqual(knowledge.data["data"]["knowledge_base_count"], 0)
+        self.assertIn("status_counts", knowledge.data["data"])
+
+        memory = self.client.get(self.urls[4])
+        self.assertEqual(memory.status_code, 200)
+        self.assertEqual(memory.data["code"], 0)
+        self.assertEqual(memory.data["data"]["document_count"], 0)
+        self.assertIn("platform_counts", memory.data["data"])
+
+
+class NotificationTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(
+            username="notifier",
+            first_name="张三",
+            password="password",
+        )
+        self.client = APIClient()
+
+    def test_create_notification_snapshots_actor_and_validates_input(self):
+        item = create_notification(
+            event_type="custom.event",
+            title="  自定义通知  ",
+            content="正文",
+            actor=self.user,
+            link="/home",
+            extra_data={"biz_id": 7},
+        )
+        self.assertEqual(item.title, "自定义通知")
+        self.assertEqual(item.actor_name, "张三")
+        self.assertEqual(item.actor, self.user)
+        self.assertEqual(item.extra_data, {"biz_id": 7})
+
+        for kwargs in (
+            {"event_type": "", "title": "标题"},
+            {"event_type": "x.y", "title": "   "},
+            {"event_type": "x.y", "title": "标" * 201},
+            {"event_type": "x.y", "title": "标题", "content": "长" * 501},
+        ):
+            with self.subTest(kwargs=kwargs):
+                with self.assertRaises(ValueError):
+                    create_notification(**kwargs)
+
+    def test_list_endpoint_auth_filter_and_limit(self):
+        url = "/api/system-setting/notifications/"
+        self.assertIn(self.client.get(url).status_code, (401, 403))
+
+        for index in range(5):
+            create_notification(
+                event_type=EVENT_TYPE_MEMORY_CREATED,
+                title=f"记忆 {index}",
+                actor=self.user,
+            )
+        create_notification(
+            event_type="knowledge.document_uploaded",
+            title="其他类型",
+        )
+
+        self.client.force_authenticate(self.user)
+        response = self.client.get(
+            url,
+            {"limit": 3, "event_type": EVENT_TYPE_MEMORY_CREATED},
+        )
+        self.assertEqual(response.status_code, 200)
+        items = response.data["data"]["items"]
+        self.assertEqual(len(items), 3)
+        self.assertEqual(items[0]["title"], "记忆 4")
+        self.assertEqual(items[0]["actor_name"], "张三")
+
+        for bad_limit in ("0", "101", "abc"):
+            self.assertEqual(
+                self.client.get(url, {"limit": bad_limit}).status_code,
+                400,
+            )
+
+    def test_notification_status_filter_and_mark_read_endpoints(self):
+        first = create_notification(
+            event_type=EVENT_TYPE_MEMORY_CREATED,
+            title="未读记忆",
+            actor=self.user,
+        )
+        second = create_notification(
+            event_type="knowledge.document_uploaded",
+            title="未读知识库",
+        )
+        self.assertEqual(first.status, Notification.STATUS_UNREAD)
+
+        url = "/api/system-setting/notifications/"
+        self.assertIn(
+            self.client.post(f"{url}{first.id}/read/").status_code,
+            (401, 403),
+        )
+        self.assertIn(self.client.post(f"{url}read-all/").status_code, (401, 403))
+
+        self.client.force_authenticate(self.user)
+        read_resp = self.client.post(f"{url}{first.id}/read/")
+        self.assertEqual(read_resp.status_code, 200)
+        self.assertEqual(read_resp.data["data"]["item"]["status"], "read")
+        first.refresh_from_db()
+        self.assertEqual(first.status, Notification.STATUS_READ)
+
+        unread_resp = self.client.get(url, {"status": "unread"})
+        self.assertEqual(unread_resp.status_code, 200)
+        unread_ids = [item["id"] for item in unread_resp.data["data"]["items"]]
+        self.assertEqual(unread_ids, [second.id])
+
+        self.assertEqual(self.client.get(url, {"status": "bad"}).status_code, 400)
+        self.assertEqual(self.client.post(f"{url}99999/read/").status_code, 404)
+
+        all_resp = self.client.post(f"{url}read-all/")
+        self.assertEqual(all_resp.status_code, 200)
+        self.assertEqual(all_resp.data["data"]["updated"], 1)
+        second.refresh_from_db()
+        self.assertEqual(second.status, Notification.STATUS_READ)
+        self.assertEqual(
+            Notification.objects.filter(status=Notification.STATUS_UNREAD).count(),
+            0,
+        )
+
+    def test_memory_create_writes_notification_after_commit(self):
+        from apps.memory.services import create_memory_document
+
+        with self.captureOnCommitCallbacks(execute=True):
+            document = create_memory_document(
+                user=self.user,
+                validated_data={
+                    "title": "Nginx 重启经验",
+                    "content": "先 nginx -t",
+                    "tags": [],
+                    "platform": "qoder",
+                },
+            )
+
+        item = Notification.objects.get(event_type=EVENT_TYPE_MEMORY_CREATED)
+        self.assertEqual(item.actor, self.user)
+        self.assertEqual(item.actor_name, "张三")
+        self.assertIn("张三", item.content)
+        self.assertIn("Nginx 重启经验", item.content)
+        self.assertEqual(item.link, "/agent-center/memory")
+        self.assertEqual(
+            item.extra_data,
+            {"memory_id": document.id, "platform": "qoder"},
+        )
+
+    def test_memory_create_survives_notification_failure(self):
+        from apps.memory.services import create_memory_document
+        from apps.memory.models import MemoryDocument
+
+        with patch(
+            "apps.system_setting.services.create_notification",
+            side_effect=RuntimeError("notification db down"),
+        ):
+            with self.captureOnCommitCallbacks(execute=True):
+                create_memory_document(
+                    user=self.user,
+                    validated_data={
+                        "title": "不中断主流程",
+                        "content": "memory content",
+                    },
+                )
+
+        self.assertTrue(
+            MemoryDocument.objects.filter(title="不中断主流程").exists(),
+        )
+        self.assertFalse(
+            Notification.objects.filter(
+                event_type=EVENT_TYPE_MEMORY_CREATED,
+            ).exists(),
+        )
+
+    def test_knowledge_upload_writes_notification_after_commit(self):
+        from types import SimpleNamespace
+
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from django.utils.datastructures import MultiValueDict
+
+        from apps.knowledge.models import KnowledgeBase
+        from apps.knowledge.services import upload_document
+
+        kb = KnowledgeBase.objects.create(name="运维手册", description="ops")
+        fake_storage = Mock()
+        fake_storage.clean_original_name.return_value = ("runbook.md", ".md")
+        fake_storage.save.return_value = SimpleNamespace(
+            content_hash="notif-hash-1",
+            storage_key=f"{kb.id}/runbook.md",
+            size_bytes=5,
+        )
+        files = MultiValueDict(
+            {"file": [SimpleUploadedFile("runbook.md", b"hello")]},
+        )
+
+        with patch("apps.knowledge.tasks.dispatch_vectorization", return_value=True):
+            with self.captureOnCommitCallbacks(execute=True):
+                document = upload_document(
+                    kb.id,
+                    files,
+                    self.user,
+                    storage=fake_storage,
+                )
+
+        item = Notification.objects.get(
+            event_type=EVENT_TYPE_KNOWLEDGE_DOCUMENT_UPLOADED,
+        )
+        self.assertEqual(item.actor_name, "张三")
+        self.assertIn("运维手册", item.content)
+        self.assertIn("runbook.md", item.content)
+        self.assertEqual(
+            item.extra_data,
+            {"document_id": document.id, "knowledge_base_id": kb.id},
+        )

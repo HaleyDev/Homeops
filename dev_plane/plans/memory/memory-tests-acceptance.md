@@ -4,7 +4,7 @@
 | --- | --- |
 | Feature ID | `shared-memory-mcp`（子 Feature：测试与收尾验收） |
 | 所属模块 | 共享记忆（`backend/apps/memory/tests/`）+ `accounts` / `ai_assistant` / `mcp_gateway` / `knowledge` 回归与文档台账同步 |
-| 状态 / 优先级 | 进行中 / P1（第一阶段 Service 单测、ASGI 协议测试与真实 HTTP JSON-RPC E2E 已完成；内置助手本地工具测试待后续阶段） |
+| 状态 / 优先级 | 进行中 / P1（第一阶段 Service 单测、ASGI 协议测试、真实 HTTP JSON-RPC E2E 与内置本地工具/子 Agent 单测 `tests/test_tools.py` 均已完成；剩余密钥正则测试、`delete_memory` 待确认项与整体验收） |
 | 里程碑 | M4 平台增强：2026-12-27 ~ 2026-12-31 |
 | 涉及范围 | 模型/约束、Service 并发与幂等、Celery 原子替换、MCP ASGI 传输、本地工具挂载测试；`manage.py check`；三边文档/台账同步 |
 | 前置依赖 | 子项 1~5 代码完成 |

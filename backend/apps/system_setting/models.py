@@ -146,3 +146,43 @@ class LLMModelSelection(models.Model):
 
     def __str__(self):
         return f"{self.get_category_display()} / {self.model.display_name}"
+
+
+class Notification(models.Model):
+    """Generic cross-domain notification record written via system_setting services."""
+
+    STATUS_UNREAD = "unread"
+    STATUS_READ = "read"
+    STATUS_CHOICES = [
+        (STATUS_UNREAD, "未读"),
+        (STATUS_READ, "已读"),
+    ]
+
+    event_type = models.CharField(max_length=64, db_index=True)
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default=STATUS_UNREAD,
+        db_index=True,
+    )
+    title = models.CharField(max_length=200)
+    content = models.CharField(max_length=500, blank=True, default="")
+    actor = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="system_notifications",
+    )
+    actor_name = models.CharField(max_length=150, blank=True, default="")
+    link = models.CharField(max_length=500, blank=True, default="")
+    extra_data = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        verbose_name = "消息通知"
+        verbose_name_plural = "消息通知"
+
+    def __str__(self):
+        return f"{self.event_type}: {self.title}"

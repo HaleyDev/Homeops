@@ -11,6 +11,7 @@ const routes: RouteRecordRaw[] = [
     },
     name: 'Dashboard',
     path: '/dashboard',
+    redirect: '/dashboard/analytics',
     children: [
       {
         name: 'Analytics',
@@ -23,12 +24,14 @@ const routes: RouteRecordRaw[] = [
         },
       },
       {
-        name: 'Workspace',
+        name: 'WorkspaceRedirect',
         path: 'workspace',
-        component: () => import('#/views/dashboard/workspace/index.vue'),
+        redirect: '/home',
         meta: {
-          icon: 'carbon:workspace',
-          title: $t('page.dashboard.workspace'),
+          hideInBreadcrumb: true,
+          hideInMenu: true,
+          hideInTab: true,
+          title: $t('page.home.title'),
         },
       },
     ],
