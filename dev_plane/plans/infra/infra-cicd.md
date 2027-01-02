@@ -19,7 +19,7 @@
 
 ## 需要做哪些东西
 
-1. **AI Review 门禁接入（进行中）**：评审 Job 调用 HomeOps 触发链路，使用 OIDC ID Token 轮询门禁接口；`allow_failure: false`，任何技术失败非零退出。
+1. **AI Review 门禁接入（已完成，2027-01-02 核对）**：`.gitlab-ci.yml` 引入 `ci/gitlab-ci-common` 的 `/templates/code-review.yml`，MR 流水线执行触发/查询/评论回写三阶段；鉴权实际使用 `HOMEOPS_API_KEY`（`Authorization: Api-Key`），`REVIEW_GATE: "true"` 下评审失败或存在阻塞级问题即 query Job 非零退出（`features.json` 对应子项已改 `done`）。
 2. **前端质量门禁（未开始）**：CI 增加 `pnpm typecheck` 与 `pnpm build` 阶段，与后端测试并列。
 3. **合并保护配套**：维护者侧开启「Pipelines must succeed」的操作说明，与 AI 评审 Commit Status 配合生效。
 4. **镜像与缓存**：确认 pnpm/pip 缓存与镜像 tag 规则在新 Job 下仍然有效。

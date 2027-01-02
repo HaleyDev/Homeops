@@ -170,20 +170,20 @@
         {
           "id": "assistant-process-trace",
           "name": "过程追踪 (Process Trace)",
-          "status": "in_progress",
+          "status": "done",
           "priority": "P1",
           "subFeatures": [
             {
               "name": "Agent 思考/工具调用事件采集",
-              "status": "in_progress"
+              "status": "done"
             },
             {
               "name": "前端过程时间线展示",
-              "status": "todo"
+              "status": "done"
             },
             {
               "name": "MCP 工具接入统一追踪",
-              "status": "todo"
+              "status": "done"
             }
           ],
           "plan": {
@@ -265,7 +265,7 @@
             },
             {
               "name": "触发接口鉴权加固（API Key 替换临时 AllowAny）",
-              "status": "todo"
+              "status": "done"
             },
             {
               "name": "评审工作区持久化挂载与 Beat 定期清理",
@@ -273,11 +273,11 @@
             },
             {
               "name": "评审评论回写 MR（MR Note / 行内 Discussion）",
-              "status": "todo"
+              "status": "done"
             },
             {
               "name": "Commit Status + CI 退出码合并门禁",
-              "status": "todo"
+              "status": "in_progress"
             }
           ],
           "plan": {
@@ -691,7 +691,7 @@
             },
             {
               "name": "AI Review 合并门禁接入 CI",
-              "status": "in_progress"
+              "status": "done"
             },
             {
               "name": "前端类型检查与构建门禁",
